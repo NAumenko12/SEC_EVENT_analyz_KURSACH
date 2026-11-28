@@ -24,8 +24,3 @@ button,
 input {
   font: inherit;
 }
-
-button:focus-visible {
-  outline: 3px solid rgb(69 214 178 / 35%);
-  outline-offset: 2px;
-}

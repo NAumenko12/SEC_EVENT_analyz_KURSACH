@@ -52,14 +52,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <div className="auth-brand">
-          <span className="brand-mark">S</span>
-          <div>
-            <strong>Security Event Analyzer</strong>
-            <span>Защищённый доступ к анализам</span>
-          </div>
-        </div>
-
         <div className="auth-tabs" role="tablist">
           <button
             className={mode === 'login' ? 'auth-tab-active' : ''}
@@ -131,9 +123,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           </button>
         </form>
 
-        <p className="auth-note">
-          Пароль передаётся серверу и хранится только в виде Argon2id-хеша.
-        </p>
       </section>
     </main>
   )

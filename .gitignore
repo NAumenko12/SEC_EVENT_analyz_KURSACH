@@ -13,6 +13,8 @@ frontend/dist/
 # Runtime data
 data/uploads/
 *.log
+!/tests/fixtures/auth.log
+!/examples/demo-auth.log
 
 # IDE and OS files
 .idea/

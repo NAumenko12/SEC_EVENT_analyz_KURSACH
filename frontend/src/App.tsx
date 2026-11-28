@@ -3,6 +3,12 @@ import type { FormEvent } from 'react'
 import { apiRequest } from './api/client'
 import { AuthScreen } from './auth/AuthScreen'
 import type { AuthSession } from './auth/types'
+import { JobHistory } from './jobs/JobHistory'
+import { JobEvents } from './jobs/JobEvents'
+import { exportEvents } from './jobs/jobExport'
+import { JobReport } from './jobs/JobReport'
+import { UploadForm } from './jobs/UploadForm'
+import type { CreatedJob, Finding, HistoryJob, JobResponse } from './jobs/types'
 import './App.css'
 
 type SourceType = {
@@ -11,35 +17,6 @@ type SourceType = {
   description: string | null
 }
 
-type JobStatus = 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled'
-
-type CreatedJob = {
-  uploadId: number
-  jobId: number
-  status: JobStatus
-  progress: number
-  processedRecords: number
-  eventsCreated: number
-  findingsCreated: number
-  errorMessage: string | null
-}
-
-type JobResponse = Omit<CreatedJob, 'jobId'> & { id: number }
-
-const jobStatusLabels: Record<JobStatus, string> = {
-  queued: 'Ожидает обработки',
-  processing: 'Анализируется',
-  completed: 'Завершено',
-  failed: 'Ошибка',
-  cancelled: 'Отменено',
-}
-
-const acceptedExtensions: Record<string, string> = {
-  auth_log: '.log,.txt',
-  nginx_access: '.log,.txt',
-  suricata_eve: '.json,.jsonl,.log',
-  pcap: '.pcap,.pcapng',
-}
 
 type AnalyzerAppProps = {
   session: AuthSession
@@ -50,13 +27,24 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
   const [sourceTypes, setSourceTypes] = useState<SourceType[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedSourceType, setSelectedSourceType] = useState<string | null>(
-    null,
-  )
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
+  const [statusRetry, setStatusRetry] = useState(0)
   const [createdJob, setCreatedJob] = useState<CreatedJob | null>(null)
+  const [historyVersion, setHistoryVersion] = useState(0)
+  const [historyError, setHistoryError] = useState('')
+  const [isOpening, setIsOpening] = useState(false)
+  const [findingId, setFindingId] = useState<number | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
+  const [tab, setTab] = useState<'upload' | 'history' | 'report'>('upload')
+  const [findings, setFindings] = useState<Finding[]>([])
+  const [findingsError, setFindingsError] = useState<string | null>(null)
+  const [loadedFindingsJobId, setLoadedFindingsJobId] = useState<number | null>(null)
+  const completedJobId =
+    createdJob?.status === 'completed' ? createdJob.jobId : null
 
   const loadSourceTypes = useCallback(async () => {
     setIsLoading(true)
@@ -68,7 +56,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
         {},
         session.token,
       )
-      setSourceTypes(data)
+      setSourceTypes(data.filter((sourceType) => ['auth_log', 'pcap', 'suricata_eve'].includes(sourceType.code)))
     } catch (requestError) {
       const message =
         requestError instanceof Error
@@ -105,7 +93,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
         }
       } catch (requestError) {
         if (!cancelled) {
-          setUploadError(
+          setStatusError(
             requestError instanceof Error
               ? requestError.message
               : 'Не удалось получить состояние задания',
@@ -118,21 +106,73 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [createdJob, session.token])
+  }, [createdJob, session.token, statusRetry])
+
+  useEffect(() => {
+    if (completedJobId === null) return
+    let cancelled = false
+    void apiRequest<Finding[]>(
+      '/jobs/' + completedJobId + '/findings', {}, session.token,
+    ).then((items) => {
+      if (!cancelled) {
+        setFindings(items)
+        setLoadedFindingsJobId(completedJobId)
+      }
+    }).catch((requestError) => {
+      if (!cancelled) {
+        setFindingsError(requestError instanceof Error ? requestError.message
+          : 'Не удалось получить результаты')
+      }
+    })
+    return () => { cancelled = true }
+  }, [completedJobId, session.token])
+
+  function clearResult() {
+    setStatusError(null)
+    setCreatedJob(null)
+    setFindings([])
+    setFindingsError(null)
+    setLoadedFindingsJobId(null)
+    setFindingId(null)
+    setExportError('')
+  }
+
+  async function openJob(job: HistoryJob) {
+    setIsOpening(true)
+    setHistoryError('')
+    clearResult()
+    try {
+      const body = await apiRequest<JobResponse>('/jobs/' + job.id, {}, session.token)
+      setCreatedJob({ ...body, jobId: body.id })
+      setTab('report')
+    } catch (reason) {
+      setHistoryError(reason instanceof Error ? reason.message : 'Не удалось открыть задание')
+    } finally {
+      setIsOpening(false)
+    }
+  }
+
+  const filename = selectedFile?.name.toLowerCase() ?? ''
+  let sourceType = 'auth_log'
+  if (filename.endsWith('.pcap')) {
+    sourceType = 'pcap'
+  } else if (/\.(json|jsonl)$/.test(filename)) {
+    sourceType = 'suricata_eve'
+  }
+  const canAnalyze = sourceTypes.some((source) => source.code === sourceType)
 
   const handleUpload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!selectedSourceType || !selectedFile) {
-      setUploadError('Сначала выберите тип источника и файл')
+    if (!canAnalyze || !selectedFile) {
+      setUploadError('Выберите файл поддерживаемого формата')
       return
     }
-
     setIsUploading(true)
     setUploadError(null)
-    setCreatedJob(null)
+    clearResult()
 
     const formData = new FormData()
-    formData.append('source_type', selectedSourceType)
+    formData.append('source_type', sourceType)
     formData.append('file', selectedFile)
 
     try {
@@ -148,7 +188,10 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
         eventsCreated: 0,
         findingsCreated: 0,
         errorMessage: null,
+        filename: selectedFile.name,
       })
+      setHistoryVersion((version) => version + 1)
+      setTab('report')
     } catch (requestError) {
       setUploadError(
         requestError instanceof Error
@@ -160,264 +203,86 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     }
   }
 
+  async function downloadCsv(jobId: number) {
+    setIsExporting(true)
+    setExportError('')
+    try {
+      await exportEvents(jobId, session.token)
+    } catch (reason) {
+      setExportError(reason instanceof Error ? reason.message : 'Не удалось выгрузить события')
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">S</span>
-          <div>
-            <strong>Security Event</strong>
-            <span>Analyzer</span>
-          </div>
-        </div>
-
-        <nav aria-label="Основная навигация">
-          <button className="nav-item nav-item-active" type="button">
-            <span aria-hidden="true">⌂</span>
-            Обзор
-          </button>
-          <button className="nav-item" type="button" disabled>
-            <span aria-hidden="true">↑</span>
-            Загрузки
-          </button>
-          <button className="nav-item" type="button" disabled>
-            <span aria-hidden="true">◎</span>
-            События
-          </button>
-          <button className="nav-item" type="button" disabled>
-            <span aria-hidden="true">!</span>
-            Находки
-          </button>
-          <button className="nav-item" type="button" disabled>
-            <span aria-hidden="true">▤</span>
-            Отчёты
-          </button>
-        </nav>
-
-        <div className="sidebar-footer">
-          <span className={`status-dot ${error ? 'status-error' : ''}`} />
-          {error ? 'API недоступно' : 'API подключено'}
-        </div>
-      </aside>
-
-      <main className="content">
-        <header className="page-header">
-          <div>
-            <p className="eyebrow">Локальная mini-SIEM</p>
-            <h1>Обзор системы</h1>
-            <p className="subtitle">
-              Выберите источник, чтобы подготовить новый анализ событий.
-            </p>
-          </div>
+      <header className="site-header">
+        <div className="header-content">
+          <strong>Security Event Analyzer</strong>
           <div className="user-controls">
-            <div className="api-badge">
-              <span className={`status-dot ${error ? 'status-error' : ''}`} />
-              {session.user.username}
-            </div>
-            <button
-              className="logout-button"
-              type="button"
-              onClick={() => {
-                void apiRequest<void>(
-                  '/auth/logout',
-                  { method: 'POST' },
-                  session.token,
-                ).finally(onLogout)
-              }}
-            >
-              Выйти
-            </button>
+            <span>{session.user.username}</span>
+            <button type="button" onClick={() => {
+              void apiRequest<void>('/auth/logout', { method: 'POST' }, session.token)
+                .catch(() => undefined)
+                .finally(onLogout)
+            }}>Выйти</button>
           </div>
-        </header>
+        </div>
+      </header>
+      <main className="content">
+        <h1 className="no-print">Анализ событий безопасности</h1>
+        <nav className="user-controls no-print job-navigation" aria-label="Разделы">
+          <button type="button" aria-pressed={tab === 'upload'} onClick={() => setTab('upload')}>Загрузка</button>
+          <button type="button" aria-pressed={tab === 'history'} onClick={() => setTab('history')}>История</button>
+          <button type="button" aria-pressed={tab === 'report'} disabled={!createdJob} onClick={() => setTab('report')}>Текущее задание</button>
+        </nav>
+        {tab === 'history' && <>
+          {historyError && <p role="alert">{historyError}</p>}
+          <JobHistory key={historyVersion} token={session.token} onOpen={(job) => void openJob(job)} disabled={isOpening || isUploading || isExporting} />
+        </>}
+        <UploadForm
+          hidden={tab !== 'upload'}
+          sourceCount={sourceTypes.length}
+          isLoading={isLoading}
+          error={error}
+          canSubmit={canAnalyze && selectedFile !== null}
+          isUploading={isUploading}
+          isBusy={isOpening || isExporting}
+          uploadError={uploadError}
+          onFile={(file, message) => {
+            setSelectedFile(file)
+            setUploadError(message)
+          }}
+          onRetry={() => void loadSourceTypes()}
+          onUpload={(event) => void handleUpload(event)}
+        />
 
-        <section className="summary-grid" aria-label="Состояние системы">
-          <article className="summary-card">
-            <span>Источники</span>
-            <strong>{isLoading ? '—' : sourceTypes.length}</strong>
-            <small>доступно для анализа</small>
-          </article>
-          <article className="summary-card">
-            <span>Задания</span>
-            <strong>{createdJob ? 1 : 0}</strong>
-            <small>в очереди Kafka</small>
-          </article>
-          <article className="summary-card">
-            <span>Находки</span>
-            <strong>{createdJob?.findingsCreated ?? 0}</strong>
-            <small>требуют внимания</small>
-          </article>
-        </section>
-
-        <section className="sources-section">
-          <div className="section-heading">
-            <div>
-              <h2>Типы источников</h2>
-              <p>Данные загружены из PostgreSQL через API.</p>
-            </div>
-            <button
-              className="refresh-button"
-              type="button"
-              onClick={() => void loadSourceTypes()}
-              disabled={isLoading}
-            >
-              {isLoading ? 'Загрузка…' : 'Обновить'}
-            </button>
+        {tab === 'report' && createdJob && (
+          <JobReport
+            createdJob={createdJob}
+            findings={findings}
+            findingsError={findingsError}
+            loadedFindingsJobId={loadedFindingsJobId}
+            statusError={statusError}
+            exportError={exportError}
+            isExporting={isExporting}
+            onDownload={(id) => void downloadCsv(id)}
+            onRetryStatus={() => {
+              setStatusError(null)
+              setStatusRetry((attempt) => attempt + 1)
+            }}
+            onShowFinding={(id) => {
+              setFindingId(id)
+              document.getElementById('events-panel')?.scrollIntoView({ block: 'start' })
+            }}
+          />
+        )}
+        {tab === 'report' && completedJobId !== null && (
+          <div id="events-panel" className="no-print">
+            <JobEvents key={completedJobId + ':' + findingId} jobId={completedJobId} token={session.token} findingId={findingId} clearFinding={() => setFindingId(null)} />
           </div>
-
-          {error && (
-            <div className="error-panel" role="alert">
-              <div>
-                <strong>Не удалось получить данные</strong>
-                <p>{error}. Проверьте, что Drogon API запущено.</p>
-              </div>
-              <button type="button" onClick={() => void loadSourceTypes()}>
-                Повторить
-              </button>
-            </div>
-          )}
-
-          {isLoading && (
-            <div className="source-grid" aria-label="Загрузка источников">
-              {[0, 1, 2, 3].map((item) => (
-                <div className="source-card source-skeleton" key={item} />
-              ))}
-            </div>
-          )}
-
-          {!isLoading && !error && (
-            <div className="source-grid">
-              {sourceTypes.map((sourceType) => (
-                <button
-                  className={`source-card ${
-                    selectedSourceType === sourceType.code
-                      ? 'source-card-selected'
-                      : ''
-                  }`}
-                  key={sourceType.code}
-                  type="button"
-                  aria-pressed={selectedSourceType === sourceType.code}
-                  onClick={() => {
-                    setSelectedSourceType(sourceType.code)
-                    setSelectedFile(null)
-                    setUploadError(null)
-                    setCreatedJob(null)
-                  }}
-                >
-                  <div className="source-icon" aria-hidden="true">
-                    {sourceType.name.slice(0, 1).toUpperCase()}
-                  </div>
-                  <div>
-                    <h3>{sourceType.name}</h3>
-                    <code>{sourceType.code}</code>
-                    <p>{sourceType.description ?? 'Описание отсутствует'}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="upload-section">
-          <div className="section-heading">
-            <div>
-              <h2>Новый анализ</h2>
-              <p>Файл будет проверен API и сохранён под случайным именем.</p>
-            </div>
-          </div>
-
-          <form className="upload-form" onSubmit={handleUpload}>
-            <div className="upload-selection">
-              <span>1</span>
-              <div>
-                <strong>Тип источника</strong>
-                <p>
-                  {selectedSourceType
-                    ? sourceTypes.find(
-                        (sourceType) =>
-                          sourceType.code === selectedSourceType,
-                      )?.name
-                    : 'Выберите карточку выше'}
-                </p>
-              </div>
-            </div>
-
-            <label
-              className={`file-picker ${
-                selectedSourceType ? '' : 'file-picker-disabled'
-              }`}
-            >
-              <span>2</span>
-              <div>
-                <strong>Файл журнала или дампа</strong>
-                <p>
-                  {selectedFile
-                    ? `${selectedFile.name} · ${Math.ceil(
-                        selectedFile.size / 1024,
-                      )} КБ`
-                    : 'Нажмите, чтобы выбрать файл до 20 МБ'}
-                </p>
-              </div>
-              <input
-                key={selectedSourceType}
-                type="file"
-                name="file"
-                accept={
-                  selectedSourceType
-                    ? acceptedExtensions[selectedSourceType]
-                    : undefined
-                }
-                disabled={!selectedSourceType || isUploading}
-                onChange={(event) => {
-                  const file = event.target.files?.[0] ?? null
-                  if (file && file.size > 20 * 1024 * 1024) {
-                    setSelectedFile(null)
-                    setUploadError('Размер файла превышает 20 МБ')
-                    return
-                  }
-                  setSelectedFile(file)
-                  setUploadError(null)
-                  setCreatedJob(null)
-                }}
-              />
-            </label>
-
-            <button
-              className="upload-button"
-              type="submit"
-              disabled={!selectedSourceType || !selectedFile || isUploading}
-            >
-              {isUploading ? 'Создаём задание…' : 'Начать анализ'}
-            </button>
-          </form>
-
-          {uploadError && (
-            <div className="upload-message upload-message-error" role="alert">
-              {uploadError}
-            </div>
-          )}
-
-          {createdJob && (
-            <div
-              className={`upload-message ${
-                createdJob.status === 'failed'
-                  ? 'upload-message-error'
-                  : 'upload-message-success'
-              }`}
-              role="status"
-            >
-              <strong>
-                Задание №{createdJob.jobId}: {jobStatusLabels[createdJob.status]}
-              </strong>
-              <progress max="100" value={createdJob.progress} />
-              <span>
-                Прогресс: {createdJob.progress}% · обработано записей:{' '}
-                {createdJob.processedRecords} · создано событий:{' '}
-                {createdJob.eventsCreated} · находок: {createdJob.findingsCreated}
-              </span>
-              {createdJob.errorMessage && <span>{createdJob.errorMessage}</span>}
-            </div>
-          )}
-        </section>
+        )}
       </main>
     </div>
   )

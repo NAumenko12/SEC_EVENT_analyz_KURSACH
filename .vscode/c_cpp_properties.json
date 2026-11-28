@@ -7,23 +7,24 @@
       "cppStandard": "c++17",
       "intelliSenseMode": "macos-clang-arm64",
       "includePath": [
-        "${workspaceFolder}/backend/include",
-        "${workspaceFolder}/shared/include",
+        "${workspaceFolder}/backend/src",
+        "${workspaceFolder}/worker/src",
+        "${workspaceFolder}/shared/src",
         "/opt/homebrew/opt/drogon/include",
         "/opt/homebrew/opt/libpq/include",
         "/opt/homebrew/opt/jsoncpp/include",
-        "/opt/homebrew/opt/openssl@3/include",
+        "/opt/homebrew/opt/openssl@4/include",
         "/opt/homebrew/include"
       ],
       "browse": {
         "path": [
           "${workspaceFolder}/backend",
           "${workspaceFolder}/worker",
-          "${workspaceFolder}/shared/include",
+          "${workspaceFolder}/shared/src",
           "/opt/homebrew/opt/drogon/include",
           "/opt/homebrew/opt/libpq/include",
           "/opt/homebrew/opt/jsoncpp/include",
-          "/opt/homebrew/opt/openssl@3/include",
+          "/opt/homebrew/opt/openssl@4/include",
           "/opt/homebrew/include"
         ],
         "limitSymbolsToIncludedHeaders": true

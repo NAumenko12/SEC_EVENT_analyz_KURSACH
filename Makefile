@@ -1,15 +1,22 @@
 CXX ?= c++
-CPPFLAGS := -Ishared/include -Ibackend/include -Iworker/include
+CPPFLAGS := -Ishared/src -Ibackend/src -Iworker/src
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic -O2
 LDFLAGS ?=
 NPM ?= npm
 BUILD_DIR := build
-BACKEND_SOURCES := $(wildcard backend/src/*.cpp)
-WORKER_SOURCES := $(wildcard worker/src/*.cpp) backend/src/Database.cpp
+BACKEND_SOURCES := $(wildcard backend/src/*.cpp backend/src/*/*.cpp)
+WORKER_SOURCES := $(wildcard worker/src/*.cpp worker/src/*/*.cpp backend/src/database/*.cpp)
+DETECTION_SOURCES := $(wildcard worker/src/detection/*.cpp)
+BACKEND_HEADERS := $(wildcard backend/src/*/*.h shared/src/*.h)
+WORKER_HEADERS := $(wildcard worker/src/*.h worker/src/*/*.h backend/src/database/*.h shared/src/*.h)
 BACKEND_TARGET := $(BUILD_DIR)/security_analyzer_api
 WORKER_TARGET := $(BUILD_DIR)/security_analyzer_worker
 PARSER_TEST_TARGET := $(BUILD_DIR)/auth_log_parser_test
 DETECTION_TEST_TARGET := $(BUILD_DIR)/detection_engine_test
+PCAP_TEST_TARGET := $(BUILD_DIR)/pcap_reader_test
+SURICATA_TEST_TARGET := $(BUILD_DIR)/suricata_parser_test
+JSON_CFLAGS := $(shell pkg-config --cflags jsoncpp 2>/dev/null)
+JSON_LIBS := $(shell pkg-config --libs jsoncpp 2>/dev/null)
 
 DROGON_PREFIX ?= $(shell brew --prefix drogon 2>/dev/null)
 DROGON_CFLAGS := -I$(DROGON_PREFIX)/include \
@@ -26,13 +33,6 @@ LIBPQ_LIBS := -L$(LIBPQ_PREFIX)/lib \
 	-Wl,-rpath,$(LIBPQ_PREFIX)/lib \
 	-lpq
 
-KAFKA_PREFIX ?= $(shell brew --prefix librdkafka 2>/dev/null)
-KAFKA_CFLAGS := -I$(KAFKA_PREFIX)/include
-KAFKA_LIBS := -L$(KAFKA_PREFIX)/lib \
-	-Wl,-rpath,$(KAFKA_PREFIX)/lib \
-	-lrdkafka++ -lrdkafka
-JSONCPP_CFLAGS := $(shell pkg-config --cflags jsoncpp 2>/dev/null)
-JSONCPP_LIBS := $(shell pkg-config --libs jsoncpp 2>/dev/null)
 
 SODIUM_PREFIX ?= $(shell brew --prefix libsodium 2>/dev/null)
 SODIUM_CFLAGS := -I$(SODIUM_PREFIX)/include
@@ -40,21 +40,28 @@ SODIUM_LIBS := -L$(SODIUM_PREFIX)/lib \
 	-Wl,-rpath,$(SODIUM_PREFIX)/lib \
 	-lsodium
 
-RUSTUP_PREFIX ?= $(shell brew --prefix rustup 2>/dev/null)
-
-.PHONY: all backend worker test-worker frontend frontend-lint desktop run-backend run-worker \
-	check-drogon check-libpq check-librdkafka check-libsodium check-node \
-	check-rust clean help
+.PHONY: all backend worker test-worker test-integration test-frontend frontend frontend-lint run-backend run-worker \
+	check-drogon check-libpq check-libsodium check-node \
+	clean help
 
 all: worker backend
 
-backend: check-drogon check-libpq check-librdkafka check-libsodium $(BACKEND_TARGET)
+backend: check-drogon check-libpq check-libsodium $(BACKEND_TARGET)
 
-worker: check-libpq check-librdkafka $(WORKER_TARGET)
+worker: check-libpq $(WORKER_TARGET)
 
-test-worker: $(PARSER_TEST_TARGET) $(DETECTION_TEST_TARGET)
+test-worker: $(PARSER_TEST_TARGET) $(DETECTION_TEST_TARGET) $(PCAP_TEST_TARGET) $(SURICATA_TEST_TARGET)
 	./$(PARSER_TEST_TARGET)
 	./$(DETECTION_TEST_TARGET)
+	python3 tests/integration/test_analysis.py --pcap-unit ./$(PCAP_TEST_TARGET)
+	./$(SURICATA_TEST_TARGET)
+
+test-frontend: check-node
+	node tests/frontend/csv.test.mjs
+	node tests/frontend/pdf.test.mjs
+
+test-integration: all
+	python3 tests/integration/test_analysis.py
 
 frontend: check-node
 	cd frontend && $(NPM) run build
@@ -62,24 +69,28 @@ frontend: check-node
 frontend-lint: check-node
 	cd frontend && $(NPM) run lint
 
-desktop: check-node check-rust
-	cd frontend && PATH="$(RUSTUP_PREFIX)/bin:$$PATH" \
-		$(NPM) run tauri build -- --debug
+$(BACKEND_TARGET): $(BACKEND_SOURCES) $(BACKEND_HEADERS) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(DROGON_CFLAGS) $(LIBPQ_CFLAGS) $(SODIUM_CFLAGS) $(BACKEND_SOURCES) -o $@ $(LDFLAGS) $(DROGON_LIBS) $(LIBPQ_LIBS) $(SODIUM_LIBS)
 
-$(BACKEND_TARGET): $(BACKEND_SOURCES) | $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(DROGON_CFLAGS) $(LIBPQ_CFLAGS) $(KAFKA_CFLAGS) $(SODIUM_CFLAGS) $^ -o $@ $(LDFLAGS) $(DROGON_LIBS) $(LIBPQ_LIBS) $(KAFKA_LIBS) $(SODIUM_LIBS)
+$(WORKER_TARGET): $(WORKER_SOURCES) $(WORKER_HEADERS) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LIBPQ_CFLAGS) $(JSON_CFLAGS) $(WORKER_SOURCES) -o $@ $(LDFLAGS) $(LIBPQ_LIBS) -lpcap $(JSON_LIBS)
 
-$(WORKER_TARGET): $(WORKER_SOURCES) | $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LIBPQ_CFLAGS) $(KAFKA_CFLAGS) $(JSONCPP_CFLAGS) $^ -o $@ $(LDFLAGS) $(LIBPQ_LIBS) $(KAFKA_LIBS) $(JSONCPP_LIBS)
+$(PARSER_TEST_TARGET): $(WORKER_HEADERS) tests/worker/AuthLogParserTest.cpp \
+	worker/src/logs/AuthLogParser.cpp worker/src/logs/ParserFactory.cpp \
+	worker/src/logs/TextLogReader.cpp | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@
 
-$(PARSER_TEST_TARGET): worker/tests/AuthLogParserTest.cpp \
-	worker/src/AuthLogParser.cpp worker/src/ParserFactory.cpp \
-	worker/src/TextLogReader.cpp | $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ -o $@
+$(DETECTION_TEST_TARGET): $(WORKER_HEADERS) tests/worker/DetectionEngineTest.cpp \
+	$(DETECTION_SOURCES) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@
 
-$(DETECTION_TEST_TARGET): worker/tests/DetectionEngineTest.cpp \
-	worker/src/DetectionEngine.cpp | $(BUILD_DIR)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ -o $@
+$(PCAP_TEST_TARGET): $(WORKER_HEADERS) tests/worker/PcapReaderTest.cpp \
+	worker/src/pcap/PcapReader.cpp $(DETECTION_SOURCES) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -lpcap
+
+$(SURICATA_TEST_TARGET): $(WORKER_HEADERS) tests/worker/SuricataParserTest.cpp \
+	worker/src/suricata/SuricataParser.cpp worker/src/logs/TextLogReader.cpp $(DETECTION_SOURCES) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(JSON_CFLAGS) $(filter %.cpp,$^) -o $@ $(JSON_LIBS)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -114,17 +125,6 @@ check-libpq:
 		exit 1; \
 	}
 
-check-librdkafka:
-	@test -f "$(KAFKA_PREFIX)/include/librdkafka/rdkafkacpp.h" || { \
-		echo "Ошибка: заголовочные файлы librdkafka не найдены."; \
-		echo "Установите librdkafka командой brew install librdkafka."; \
-		exit 1; \
-	}
-	@test -f "$(KAFKA_PREFIX)/lib/librdkafka++.dylib" || { \
-		echo "Ошибка: библиотека librdkafka++ не найдена."; \
-		exit 1; \
-	}
-
 check-libsodium:
 	@test -f "$(SODIUM_PREFIX)/include/sodium.h" || { \
 		echo "Ошибка: заголовочные файлы libsodium не найдены."; \
@@ -147,13 +147,6 @@ check-node:
 		exit 1; \
 	}
 
-check-rust:
-	@test -x "$(RUSTUP_PREFIX)/bin/cargo" || { \
-		echo "Ошибка: Rust toolchain не найден."; \
-		echo "Установите rustup и stable toolchain."; \
-		exit 1; \
-	}
-
 run-backend: backend
 	./$(BACKEND_TARGET)
 
@@ -166,12 +159,13 @@ clean:
 help:
 	@echo "Доступные команды:"
 	@echo "  make worker       Собрать C++ worker"
-	@echo "  make test-worker  Проверить парсер Linux auth.log"
+	@echo "  make test-worker  Проверить парсеры и правила обнаружения"
+	@echo "  make test-frontend Проверить CSV-экспорт"
+	@echo "  make test-integration Проверить API и worker на временной БД"
 	@echo "  make backend      Собрать Drogon API"
 	@echo "  make all          Собрать worker и API"
 	@echo "  make frontend     Собрать React-интерфейс"
 	@echo "  make frontend-lint Проверить React линтером"
-	@echo "  make desktop      Собрать macOS-приложение Tauri"
 	@echo "  make run-worker   Собрать и запустить worker"
 	@echo "  make run-backend  Собрать и запустить API"
 	@echo "  make clean        Удалить каталог build"

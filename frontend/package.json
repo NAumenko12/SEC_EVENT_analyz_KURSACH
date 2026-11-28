@@ -1,5 +1,5 @@
 {
-  "name": "security-event-analyzer-desktop",
+  "name": "security-event-analyzer-web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,15 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "tauri": "tauri"
+    "preview": "vite preview"
   },
   "dependencies": {
+    "pdfmake": "0.3.15",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.12.0",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

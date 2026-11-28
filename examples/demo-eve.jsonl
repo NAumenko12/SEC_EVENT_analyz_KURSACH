@@ -1,0 +1,5 @@
+{"timestamp":"2026-11-28T12:00:00.100000+0000","event_type":"alert","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","src_port":53000,"dest_port":443,"proto":"TCP","alert":{"severity":1,"signature":"Учебное критическое срабатывание"}}
+{"timestamp":"2026-11-28T12:00:01.100000+0000","event_type":"alert","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","src_port":53000,"dest_port":443,"proto":"TCP","alert":{"severity":2,"signature":"Учебное предупреждение"}}
+{"timestamp":"2026-11-28T12:00:02.100000+0000","event_type":"alert","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","src_port":53000,"dest_port":443,"proto":"TCP","alert":{"severity":2,"signature":"Учебное предупреждение"}}
+{"timestamp":"2026-11-28T12:00:03.100000+0000","event_type":"alert","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","src_port":53000,"dest_port":443,"proto":"TCP","alert":{"severity":2,"signature":"Учебное предупреждение"}}
+{"timestamp":"2026-11-28T12:00:04.100000+0000","event_type":"alert","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","src_port":53000,"dest_port":443,"proto":"TCP","alert":{"severity":2,"signature":"Учебное предупреждение"}}
