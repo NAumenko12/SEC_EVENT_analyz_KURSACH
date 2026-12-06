@@ -1,0 +1,39 @@
+#include "job_queue.h"
+
+JobQueue::JobQueue(DbSession& db) : db(db){}
+
+bool JobQueue::TakeNext(QueuedJob& job){
+    DbResult result = db.Execute("queue/take_next", DbParams());
+    if (result.RowCount() == 0){
+        return false;
+    }
+    job = QueuedJob(result.GetUint(0, "id"), result.GetText(0, "source_type"),
+                    result.GetText(0, "stored_filename"));
+    return true;
+}
+
+void JobQueue::SetProgress(uint32_t jobId, int progress, long long processed){
+    DbParams params;
+    params.Add(jobId);
+    params.Add(progress);
+    params.Add(processed);
+    db.Execute("queue/set_progress", params);
+}
+
+bool JobQueue::Complete(uint32_t jobId, long long processed){
+    DbParams params;
+    params.Add(jobId);
+    params.Add(processed);
+    return db.Execute("queue/complete", params).RowCount() == 1;
+}
+
+bool JobQueue::Fail(uint32_t jobId, const string& message){
+    DbParams params;
+    params.Add(jobId);
+    params.Add(message);
+    return db.Execute("queue/fail", params).RowCount() == 1;
+}
+
+int JobQueue::FailAbandoned(){
+    return db.Execute("queue/fail_abandoned", DbParams()).RowCount();
+}

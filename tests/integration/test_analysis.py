@@ -135,7 +135,7 @@ class AnalysisTest:
         assert capture_job["capture"]["packets"] == 53 and capture_job["capture"]["tcp"] == 53, capture_job
         status, findings = self.request(f"/jobs/{capture_id}/findings", owner)
         assert status == 200 and len(findings) == 2, findings
-        scan = next(finding for finding in findings if finding["title"] == "Возможное сканирование портов")
+        scan = next(finding for finding in findings if finding["title"] == "Сканирование портов")
         flood = next(finding for finding in findings if finding["title"] == "Возможный SYN-флуд")
         assert scan["relatedEvents"] == 20 and flood["relatedEvents"] == 33, findings
         status, events = self.request(f"/jobs/{capture_id}/events", owner)
@@ -177,7 +177,8 @@ def main():
         api_port = free_port()
         env = dict(os.environ, DATABASE_HOST=folder, DATABASE_PORT=str(pg_port), DATABASE_NAME="postgres",
                    DATABASE_USER="sea_test", DATABASE_PASSWORD="", API_HOST="127.0.0.1",
-                   API_PORT=str(api_port), UPLOAD_DIRECTORY=str(temp / "uploads"))
+                   API_PORT=str(api_port), UPLOAD_DIRECTORY=str(temp / "uploads"),
+                   QUERY_DIRECTORY=str(ROOT / "database/queries"))
         subprocess.run(["initdb", "-D", str(db), "-U", "sea_test", "-A", "trust", "--no-locale", "-E", "UTF8"], check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["pg_ctl", "-D", str(db), "-l", str(temp / "postgres.log"), "-o",
                         f"-k {folder} -p {pg_port} -c listen_addresses=''", "-w", "start"], check=True)
@@ -210,22 +211,8 @@ def main():
     print("API: история, auth.log, PCAP, повреждённый файл и права доступа проверены")
 
 
-def run_pcap_unit(binary):
-    with tempfile.TemporaryDirectory(prefix="sea-pcap-test-") as folder:
-        capture = Path(folder) / "capture.pcap"
-        broken = Path(folder) / "broken.pcap"
-        scans = Path(folder) / "scans.pcap"
-        data = pcap_file()
-        capture.write_bytes(data)
-        broken.write_bytes(data[:-1])
-        scans.write_bytes(pcap_scan_file())
-        subprocess.run([binary, str(capture), str(broken), str(scans)], check=True)
-
-
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--pcap-unit":
-        run_pcap_unit(sys.argv[2])
-    elif len(sys.argv) == 3 and sys.argv[1] == "--demo-pcap":
+    if len(sys.argv) == 3 and sys.argv[1] == "--demo-pcap":
         with Path(sys.argv[2]).open("xb") as capture:
             capture.write(pcap_scan_file())
     else:

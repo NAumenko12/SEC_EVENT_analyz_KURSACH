@@ -69,6 +69,17 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: 0.65; }
   font-weight: 600;
 }
 
+.log-type {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+.log-type legend { font-weight: 600; padding-inline: 0.25rem; }
+.upload-form .log-type label { display: flex; align-items: center; gap: 0.4rem; width: auto; font-weight: normal; }
+
 input { max-width: 100%; }
 input[type="file"] { font-weight: normal; }
 input::file-selector-button { margin-right: 0.5rem; }

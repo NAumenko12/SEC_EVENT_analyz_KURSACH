@@ -1,13 +1,14 @@
 # Security Event Analyzer
 
 Security Event Analyzer — учебная mini-SIEM для анализа загруженных файлов.
-Веб-клиент написан на React и TypeScript, HTTP API и worker — на C++.
-API использует Drogon, результаты и очередь заданий хранятся в PostgreSQL.
-Клиент работает в браузере; Tauri и отдельный брокер сообщений не нужны.
+Веб-клиент написан на React и TypeScript, серверная часть и worker — на C++20.
+Серверная часть использует cpp-httplib, результаты и очередь заданий хранятся в PostgreSQL.
+Клиент работает в браузере 
 
 ## Что умеет
 
 - **Linux SSH** (`.log`, `.txt`): разбирает события аутентификации и отмечает серии неудачных входов.
+- **Nginx access log** (`.log`, `.txt`): извлекает адрес клиента, время, метод, путь и код ответа; отмечает обращения к служебным путям, веб-сканирование и всплески ошибок HTTP.
 - **PCAP** (`.pcap`, Ethernet): выявляет вертикальное и горизонтальное сканирование, поиск узлов по ICMP, возможное UDP-сканирование и SYN-флуд. В отчёте показывает период захвата и счётчики пакетов.
 - **Suricata EVE** (`.json`, `.jsonl`): читает уже записанные alerts и показывает критические и повторные срабатывания.
 - Показывает историю собственных заданий, события, находки и связанные с ними записи. Отчёт скачивается в PDF, таблица событий — в CSV.
@@ -24,15 +25,23 @@ API использует Drogon, результаты и очередь зада
 
 ## Локальный запуск
 
-Нужны компилятор C++17, Make, Node.js/npm и PostgreSQL. Сборка на macOS использует Drogon, libpq, libsodium, JsonCpp, OpenSSL и libpcap.
+Нужны компилятор C++20, Make, Node.js/npm и PostgreSQL. Сборка на macOS использует libpq, libsodium и системную libpcap, а cpp-httplib и nlohmann/json лежат в [third_party](third_party).
 
-1. Запустите PostgreSQL. Для пустой базы один раз примените [database/schema.sql](database/schema.sql). Для старой базы без обновления PCAP и Suricata используйте [database/add-capture-and-suricata.sql](database/add-capture-and-suricata.sql), а не всю схему.
-2. Соберите C++ командой `make all`. Если настройки PostgreSQL отличаются от локальных значений по умолчанию, укажите для API и worker одинаковые `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER` и `DATABASE_PASSWORD`.
-3. В отдельных терминалах запустите `make run-backend` и `make run-worker`. В третьем выполните `cd frontend && npm install && npm run dev`.
+1. Запустите PostgreSQL. Для пустой базы один раз примените [database/schema.sql](database/schema.sql). Запросы программы лежат в [database/queries](database/queries).
+2. Соберите сервер и worker командой `make`. Если настройки PostgreSQL отличаются от локальных значений по умолчанию, укажите `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER` и `DATABASE_PASSWORD`.
+3. Запустите `make run-server`, во втором терминале — `make run-worker`, в третьем — `cd frontend && npm install && npm run dev`.
 4. Откройте [локальный сайт](http://127.0.0.1:5173/), зарегистрируйтесь и загрузите файл.
+
+## Развёртывание
+
+Пример настроек nginx лежит в [deploy/nginx.conf](deploy/nginx.conf). В нём HTTPS, раздача собранного сайта, передача `/api/` серверной части и ограничение попыток входа и регистрации: не больше 10 в минуту с одного адреса (сразу допускается ещё 5). На лишние попытки nginx отвечает «Слишком много попыток входа».
+
+1. Замените в файле `analyzer.example.ru` на свой домен и пути к сертификатам.
+2. Соберите сайт командой `cd frontend && VITE_API_BASE_URL=/api npm run build` и скопируйте содержимое `frontend/dist` в `/var/www/security-event-analyzer`.
+3. Запустите серверную часть с `API_HOST=127.0.0.1`, чтобы порт 8080 был доступен только nginx, а не всей сети. Иначе ограничение попыток входа можно обойти, обратившись к серверу напрямую. Запустите worker.
 
 ## Примеры и тесты
 
-- [Учебный SSH-журнал](examples/demo-auth.log) и [учебный журнал Suricata](examples/demo-eve.jsonl) не содержат реальных пользовательских данных.
+- [Учебный SSH-журнал](examples/demo-auth.log), [учебный журнал Nginx](examples/demo-nginx.log) и [учебный журнал Suricata](examples/demo-eve.jsonl) не содержат реальных пользовательских данных.
 - Учебный PCAP можно создать командой `python3 tests/integration/test_analysis.py --demo-pcap demo-scans.pcap`.
-- `make test-worker` проверяет парсеры и обнаружение, `make test-frontend` — экспорт PDF и CSV. `make test-integration` запускает полный тест API и worker на временной PostgreSQL.
+- `make test-db` проверяет работу с базой, пул подключений и хранилища, `make test-server` — все адреса API на временной PostgreSQL, `make test-worker` — разбор файлов, правила и обработку заданий вместе с сервером, `make test-integration` — сервер и worker вместе на демо-файлах всех четырёх типов, `make test-frontend` — экспорт PDF и CSV.

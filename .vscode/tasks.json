@@ -15,9 +15,9 @@
       "problemMatcher": ["$gcc"]
     },
     {
-      "label": "Build backend",
+      "label": "Build server",
       "type": "shell",
-      "command": "make backend",
+      "command": "make server",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -30,6 +30,16 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run all tests",
+      "type": "shell",
+      "command": "make test-db test-server test-worker test-integration",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
       "problemMatcher": ["$gcc"]
     }
   ]

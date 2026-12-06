@@ -2,13 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiRequest } from './api/client'
 import { AuthScreen } from './auth/AuthScreen'
-import type { AuthSession } from './auth/types'
+import { forgetToken, readSavedToken, saveToken, SESSION_EXPIRED_EVENT } from './auth/savedSession'
+import type { AuthSession, User } from './auth/types'
 import { JobHistory } from './jobs/JobHistory'
 import { JobEvents } from './jobs/JobEvents'
 import { exportEvents } from './jobs/jobExport'
 import { JobReport } from './jobs/JobReport'
 import { UploadForm } from './jobs/UploadForm'
-import type { CreatedJob, Finding, HistoryJob, JobResponse } from './jobs/types'
+import type { LogType } from './jobs/UploadForm'
+import { clearRoute, goTo, readRoute } from './navigation'
+import type { CreatedJob, Finding, JobResponse } from './jobs/types'
 import './App.css'
 
 type SourceType = {
@@ -28,18 +31,21 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [logType, setLogType] = useState<LogType>('auth_log')
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
   const [statusRetry, setStatusRetry] = useState(0)
   const [createdJob, setCreatedJob] = useState<CreatedJob | null>(null)
   const [historyVersion, setHistoryVersion] = useState(0)
-  const [historyError, setHistoryError] = useState('')
+  const [reportError, setReportError] = useState('')
+  const [openedJobId, setOpenedJobId] = useState<number | null>(null)
   const [isOpening, setIsOpening] = useState(false)
   const [findingId, setFindingId] = useState<number | null>(null)
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
-  const [tab, setTab] = useState<'upload' | 'history' | 'report'>('upload')
+  const [route, setRoute] = useState(readRoute)
+  const tab = route.tab
   const [findings, setFindings] = useState<Finding[]>([])
   const [findingsError, setFindingsError] = useState<string | null>(null)
   const [loadedFindingsJobId, setLoadedFindingsJobId] = useState<number | null>(null)
@@ -56,7 +62,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
         {},
         session.token,
       )
-      setSourceTypes(data.filter((sourceType) => ['auth_log', 'pcap', 'suricata_eve'].includes(sourceType.code)))
+      setSourceTypes(data.filter((sourceType) => ['auth_log', 'nginx_access', 'pcap', 'suricata_eve'].includes(sourceType.code)))
     } catch (requestError) {
       const message =
         requestError instanceof Error
@@ -70,7 +76,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
   }, [session.token])
 
   useEffect(() => {
-    // Первый запрос синхронизирует экран с внешним Drogon API.
+    // Первый запрос синхронизирует экран с серверной частью.
     // oxlint-disable-next-line react/set-state-in-effect
     void loadSourceTypes()
   }, [loadSourceTypes])
@@ -137,23 +143,38 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     setExportError('')
   }
 
-  async function openJob(job: HistoryJob) {
+  async function openJob(id: number) {
+    setOpenedJobId(id)
     setIsOpening(true)
-    setHistoryError('')
+    setReportError('')
     clearResult()
     try {
-      const body = await apiRequest<JobResponse>('/jobs/' + job.id, {}, session.token)
-      setCreatedJob({ ...body, jobId: body.id })
-      setTab('report')
+      const body = await apiRequest<JobResponse>('/jobs/' + id, {}, session.token)
+      if (readRoute().jobId === id) setCreatedJob({ ...body, jobId: body.id })
     } catch (reason) {
-      setHistoryError(reason instanceof Error ? reason.message : 'Не удалось открыть задание')
+      if (readRoute().jobId === id) setReportError(reason instanceof Error ? reason.message : 'Не удалось открыть задание')
     } finally {
       setIsOpening(false)
     }
   }
 
+  useEffect(() => {
+    const follow = () => setRoute(readRoute())
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
+
+  useEffect(() => {
+    if (route.jobId === null || route.jobId === openedJobId) return
+    // Номер задания из адреса страницы: отчёт загружается заново после обновления.
+    // Эффект без списка зависимостей сверяет адрес и открытое задание после каждой отрисовки.
+    // oxlint-disable-next-line react/set-state-in-effect
+    void openJob(route.jobId)
+  })
+
   const filename = selectedFile?.name.toLowerCase() ?? ''
-  let sourceType = 'auth_log'
+  const isTextLog = /\.(log|txt)$/.test(filename)
+  let sourceType: string = logType
   if (filename.endsWith('.pcap')) {
     sourceType = 'pcap'
   } else if (/\.(json|jsonl)$/.test(filename)) {
@@ -169,6 +190,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     }
     setIsUploading(true)
     setUploadError(null)
+    setOpenedJobId(null)
     clearResult()
 
     const formData = new FormData()
@@ -191,7 +213,9 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
         filename: selectedFile.name,
       })
       setHistoryVersion((version) => version + 1)
-      setTab('report')
+      setReportError('')
+      setOpenedJobId(body.jobId)
+      goTo('report', body.jobId)
     } catch (requestError) {
       setUploadError(
         requestError instanceof Error
@@ -233,14 +257,15 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
       <main className="content">
         <h1 className="no-print">Анализ событий безопасности</h1>
         <nav className="user-controls no-print job-navigation" aria-label="Разделы">
-          <button type="button" aria-pressed={tab === 'upload'} onClick={() => setTab('upload')}>Загрузка</button>
-          <button type="button" aria-pressed={tab === 'history'} onClick={() => setTab('history')}>История</button>
-          <button type="button" aria-pressed={tab === 'report'} disabled={!createdJob} onClick={() => setTab('report')}>Текущее задание</button>
+          <button type="button" aria-pressed={tab === 'upload'} onClick={() => goTo('upload')}>Загрузка</button>
+          <button type="button" aria-pressed={tab === 'history'} onClick={() => goTo('history')}>История</button>
+          <button type="button" aria-pressed={tab === 'report'} disabled={openedJobId === null} onClick={() => goTo('report', openedJobId)}>Текущее задание</button>
         </nav>
-        {tab === 'history' && <>
-          {historyError && <p role="alert">{historyError}</p>}
-          <JobHistory key={historyVersion} token={session.token} onOpen={(job) => void openJob(job)} disabled={isOpening || isUploading || isExporting} />
-        </>}
+        {tab === 'history' && (
+          <JobHistory key={historyVersion} token={session.token} onOpen={(job) => goTo('report', job.id)} disabled={isOpening || isUploading || isExporting} />
+        )}
+        {tab === 'report' && isOpening && <p role="status">Открываем задание №{openedJobId}…</p>}
+        {tab === 'report' && reportError && <p className="upload-message-error" role="alert">Задание №{openedJobId}: {reportError}</p>}
         <UploadForm
           hidden={tab !== 'upload'}
           sourceCount={sourceTypes.length}
@@ -250,6 +275,9 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
           isUploading={isUploading}
           isBusy={isOpening || isExporting}
           uploadError={uploadError}
+          isTextLog={isTextLog}
+          logType={logType}
+          onLogType={setLogType}
           onFile={(file, message) => {
             setSelectedFile(file)
             setUploadError(message)
@@ -290,11 +318,48 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
+  const [isRestoring, setIsRestoring] = useState(() => readSavedToken() !== null)
 
-  if (session === null) {
-    return <AuthScreen onAuthenticated={setSession} />
+  useEffect(() => {
+    const token = readSavedToken()
+    if (token === null) return
+    let cancelled = false
+    void apiRequest<{ user: User }>('/auth/me', {}, token)
+      .then((body) => {
+        if (!cancelled) setSession({ token, user: body.user })
+      })
+      .catch(() => {
+        if (!cancelled) forgetToken()
+      })
+      .finally(() => {
+        if (!cancelled) setIsRestoring(false)
+      })
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    const expire = () => {
+      forgetToken()
+      setSession(null)
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire)
+  }, [])
+
+  if (isRestoring) {
+    return <main className="auth-page"><p role="status">Проверяем вход…</p></main>
   }
-  return <AnalyzerApp session={session} onLogout={() => setSession(null)} />
+  if (session === null) {
+    return <AuthScreen onAuthenticated={(created) => {
+      saveToken(created.token)
+      setSession(created)
+    }} />
+  }
+  return <AnalyzerApp session={session} onLogout={() => {
+    forgetToken()
+    clearRoute()
+    setSession(null)
+  }} />
 }
 
 export default App

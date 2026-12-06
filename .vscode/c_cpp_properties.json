@@ -4,28 +4,25 @@
       "name": "macOS Apple Silicon",
       "compilerPath": "/usr/bin/clang++",
       "cStandard": "c17",
-      "cppStandard": "c++17",
+      "cppStandard": "c++20",
       "intelliSenseMode": "macos-clang-arm64",
       "includePath": [
-        "${workspaceFolder}/backend/src",
+        "${workspaceFolder}/server/src",
         "${workspaceFolder}/worker/src",
         "${workspaceFolder}/shared/src",
-        "/opt/homebrew/opt/drogon/include",
+        "${workspaceFolder}/tests/worker",
+        "${workspaceFolder}/third_party",
         "/opt/homebrew/opt/libpq/include",
-        "/opt/homebrew/opt/jsoncpp/include",
-        "/opt/homebrew/opt/openssl@4/include",
-        "/opt/homebrew/include"
+        "/opt/homebrew/opt/libsodium/include"
       ],
       "browse": {
         "path": [
-          "${workspaceFolder}/backend",
-          "${workspaceFolder}/worker",
+          "${workspaceFolder}/server/src",
+          "${workspaceFolder}/worker/src",
           "${workspaceFolder}/shared/src",
-          "/opt/homebrew/opt/drogon/include",
+          "${workspaceFolder}/third_party",
           "/opt/homebrew/opt/libpq/include",
-          "/opt/homebrew/opt/jsoncpp/include",
-          "/opt/homebrew/opt/openssl@4/include",
-          "/opt/homebrew/include"
+          "/opt/homebrew/opt/libsodium/include"
         ],
         "limitSymbolsToIncludedHeaders": true
       },
