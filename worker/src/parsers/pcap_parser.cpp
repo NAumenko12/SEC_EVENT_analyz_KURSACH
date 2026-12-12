@@ -28,8 +28,6 @@ void PcapParser::Parse(const string& path, ParseResult& result) const{
         if (isTruncated){
             event.SetMessage(event.Message() + " — пакет обрезан при захвате");
         }
-        event.SetRaw("Пакет №" + to_string(number) + ": захвачено " + to_string(header->caplen) +
-                     " из " + to_string(header->len) + " байт");
         result.AddEvent(event);
     }
 }

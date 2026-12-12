@@ -34,11 +34,8 @@ string EventStore::ToJson(const vector<Event>& events, size_t from, size_t to) c
             {"destination_port", PortOrNull(event.DestinationPort())},
             {"protocol", TextOrNull(event.Protocol())},
             {"truncated", event.Protocol().empty() ? json(nullptr) : json(event.Truncated())},
-            {"hostname", TextOrNull(event.Hostname())},
             {"username", TextOrNull(event.Username())},
-            {"process", TextOrNull(event.Process())},
             {"message", TextOrNull(event.Message())},
-            {"raw", event.Raw()},
             {"line", event.LineNumber()}
         });
     }

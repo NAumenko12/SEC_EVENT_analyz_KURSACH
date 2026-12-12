@@ -11,8 +11,6 @@ private:
     string queryDirectory;
     int threads;
     int connections;
-    string ReadEnv(const char* key, const string& fallback) const;
-    int ReadNumber(const char* key, int fallback, int max) const;
 
 public:
     ServerConfig();

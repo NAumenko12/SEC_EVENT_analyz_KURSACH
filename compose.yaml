@@ -3,11 +3,11 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-sec_event_anal}
-      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-sea_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-sea_local_development}
+      POSTGRES_DB: ${POSTGRES_DB:?Задайте POSTGRES_DB в .env}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?Задайте POSTGRES_ADMIN_USER в .env}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Задайте POSTGRES_ADMIN_PASSWORD в .env}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:?Задайте POSTGRES_PORT в .env}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

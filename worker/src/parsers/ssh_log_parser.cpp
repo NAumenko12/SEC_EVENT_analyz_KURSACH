@@ -69,7 +69,6 @@ void SshLogParser::ParseLine(const string& line, long long lineNumber, ParseResu
         return;
     }
     long long moment = ReadTime(match);
-    string hostname = match[6].str();
     string process = match[7].str();
     string text = match[8].str();
     Event event(lineNumber, "", TimeText::Iso(moment));
@@ -83,7 +82,5 @@ void SshLogParser::ParseLine(const string& line, long long lineNumber, ParseResu
         return;
     }
     event.SetMoment(moment);
-    event.SetHost(hostname, process);
-    event.SetRaw(line);
     result.AddEvent(event);
 }

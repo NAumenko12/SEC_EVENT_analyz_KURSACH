@@ -95,8 +95,7 @@ void TestDemoLog(){
     Check(events[0].SourceIp() == "203.0.113.42" && events[0].SourcePort() == 51001, "адрес и порт источника");
     Check(events[1].Moment() - events[0].Moment() == 5000000, "между строками ровно 5 с");
     Check(events[0].OccurredAt().substr(4) == "-11-21T12:00:00Z", "время в UTC: " + events[0].OccurredAt());
-    Check(events[0].Hostname() == "demo-host" && events[0].Process() == "sshd", "узел и процесс");
-    Check(events[0].Raw().find("Nov 21 12:00:00 demo-host sshd") == 0 && events[0].LineNumber() == 1, "исходная строка и её номер");
+    Check(events[0].LineNumber() == 1 && events[9].LineNumber() == 10, "номера исходных строк");
 }
 
 void TestFixture(){
@@ -121,7 +120,7 @@ void TestBadLines(){
     Check(result.Records() == 4, "пустая строка не считается записью");
     Check(events.size() == 2, "мусор и неизвестный месяц пропущены");
     Check(events[0].SourceIp().empty(), "имя узла вместо IP: адрес пустой, а не выдуманный");
-    Check(events[1].SourcePort() == -1 && events[1].Raw().back() != '\r', "порт 99999 отброшен, \\r убран");
+    Check(events[1].SourcePort() == -1, "порт 99999 отброшен, строка с \\r разобрана");
 }
 
 void TestRule(){
@@ -331,6 +330,36 @@ string Alerts(int count, int step, const string& source, int severity){
     return log;
 }
 
+int CountProtocol(const vector<Event>& events, const string& protocol){
+    int count = 0;
+    for (size_t i = 0; i < events.size(); ++i){
+        if (events[i].Protocol() == protocol){
+            ++count;
+        }
+    }
+    return count;
+}
+
+void TestDemoCaptures(){
+    ParseResult ports = ParseWith(PcapParser(), "examples/demo-ports-syn.pcap");
+    vector<NewFinding> portFindings = Detector().Run(PcapRules(), ports.Events());
+    Check(ports.Records() == 53 && CountProtocol(ports.Events(), "tcp") == 53, "demo-ports-syn.pcap: 53 пакета TCP");
+    Check(portFindings.size() == 2 && CountRule(portFindings, 5) == 1 && CountRule(portFindings, 9) == 1,
+          "demo-ports-syn.pcap: сканирование портов и SYN-флуд");
+
+    ParseResult hosts = ParseWith(PcapParser(), "examples/demo-host-icmp-udp.pcap");
+    const vector<Event>& events = hosts.Events();
+    int truncated = 0;
+    for (size_t i = 0; i < events.size(); ++i){
+        truncated += events[i].Truncated() ? 1 : 0;
+    }
+    Check(hosts.Records() == 37 && CountProtocol(events, "tcp") == 16 && CountProtocol(events, "udp") == 6 && truncated == 1,
+          "demo-host-icmp-udp.pcap: 37 пакетов, 16 TCP, 6 UDP, один обрезан");
+    vector<NewFinding> hostFindings = Detector().Run(PcapRules(), events);
+    Check(hostFindings.size() == 3 && CountRule(hostFindings, 6) == 1 && CountRule(hostFindings, 7) == 1 &&
+          CountRule(hostFindings, 8) == 1, "demo-host-icmp-udp.pcap: горизонтальное сканирование, ICMP и UDP");
+}
+
 void TestSuricataParser(){
     ParseResult demo = ParseWith(SuricataParser(), "examples/demo-eve.jsonl");
     const vector<Event>& events = demo.Events();
@@ -386,6 +415,7 @@ int main(){
         TestPcapParser();
         TestPcapErrors();
         TestPcapRules();
+        TestDemoCaptures();
         TestSuricataParser();
         TestSuricataRules();
     } catch (const exception& error){

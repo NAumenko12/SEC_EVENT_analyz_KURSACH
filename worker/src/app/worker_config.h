@@ -8,7 +8,6 @@ private:
     string uploadDirectory;
     string queryDirectory;
     int threads;
-    string ReadEnv(const char* key, const string& fallback) const;
 
 public:
     WorkerConfig();

@@ -10,6 +10,7 @@ using namespace std;
 class FindingStore{
 private:
     DbSession& db;
+    string LinesArray(const vector<long long>& lines) const;
 
 public:
     explicit FindingStore(DbSession& db);

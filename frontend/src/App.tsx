@@ -200,7 +200,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     try {
       const body = await apiRequest<Pick<
         CreatedJob,
-        'uploadId' | 'jobId' | 'status'
+        'jobId' | 'status'
       >>('/uploads', { method: 'POST', body: formData }, session.token)
 
       setCreatedJob({

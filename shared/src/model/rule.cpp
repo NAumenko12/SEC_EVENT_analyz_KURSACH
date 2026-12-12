@@ -1,7 +1,6 @@
 #include "rule.h"
 
-Rule::Rule(uint32_t id, const string& code, int threshold, int windowSeconds)
-    : id(id), code(code), threshold(threshold), windowSeconds(windowSeconds){}
+Rule::Rule(uint32_t id, const string& code, int threshold, int windowSeconds): id(id), code(code), threshold(threshold), windowSeconds(windowSeconds){}
 
 uint32_t Rule::Id() const{
     return id;

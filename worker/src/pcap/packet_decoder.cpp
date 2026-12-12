@@ -23,9 +23,7 @@ void PacketDecoder::DecodeTcp(const unsigned char* bytes, size_t size, Event& ev
     if (isSyn && !isAck){
         event.SetDetail("syn", "1");
     }
-    event.SetMessage("TCP " + event.SourceIp() + ":" + to_string(event.SourcePort()) + " → " +
-                     event.DestinationIp() + ":" + to_string(event.DestinationPort()) +
-                     (isSyn && !isAck ? " [SYN]" : ""));
+    event.SetMessage("TCP " + event.SourceIp() + ":" + to_string(event.SourcePort()) + " → " + event.DestinationIp() + ":" + to_string(event.DestinationPort()) +(isSyn && !isAck ? " [SYN]" : ""));
 }
 
 void PacketDecoder::DecodeUdp(const unsigned char* bytes, size_t size, Event& event) const{

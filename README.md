@@ -21,27 +21,35 @@ Security Event Analyzer — учебная mini-SIEM для анализа за�
 2. Worker забирает задание из PostgreSQL, разбирает файл и применяет правила.
 3. События, находки и связи между ними сохраняются одной транзакцией. Веб-клиент показывает результат только владельцу задания.
 
-В базе 15 таблиц. `finding_events` связывает находки с событиями, которые подтвердили срабатывание. Пароли хешируются с Argon2id, а SQL-запросы с пользовательскими данными параметризованы.
+В базе 14 таблиц в третьей нормальной форме. `finding_events` связывает находки с событиями, которые подтвердили срабатывание, а журнал состояний заданий `job_status_history` заполняет триггер. Пароли хешируются с Argon2id, а SQL-запросы с пользовательскими данными параметризованы.
 
 ## Локальный запуск
 
-Нужны компилятор C++20, Make, Node.js/npm и PostgreSQL. Сборка на macOS использует libpq, libsodium и системную libpcap, а cpp-httplib и nlohmann/json лежат в [third_party](third_party).
+Нужны компилятор C++20, Make, Node.js/npm и PostgreSQL. Программа использует libpq, libsodium и libpcap, а cpp-httplib и nlohmann/json лежат в [third_party](third_party). Установка библиотек:
 
-1. Запустите PostgreSQL. Для пустой базы один раз примените [database/schema.sql](database/schema.sql). Запросы программы лежат в [database/queries](database/queries).
-2. Соберите сервер и worker командой `make`. Если настройки PostgreSQL отличаются от локальных значений по умолчанию, укажите `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER` и `DATABASE_PASSWORD`.
-3. Запустите `make run-server`, во втором терминале — `make run-worker`, в третьем — `cd frontend && npm install && npm run dev`.
-4. Откройте [локальный сайт](http://127.0.0.1:5173/), зарегистрируйтесь и загрузите файл.
+- macOS: `brew install libpq libsodium` (libpcap уже есть в системе);
+- Ubuntu: `sudo apt install g++ make pkg-config libpq-dev libsodium-dev libpcap-dev`.
+
+Все настройки — адреса, порты, каталоги и пароли — программа берёт только из переменных окружения, в коде значений по умолчанию нет. Если переменная не задана, программа не запускается и пишет, какой именно не хватает.
+
+1. Скопируйте [.env.example](.env.example) в `.env` и замените оба пароля. Файл `.env` в git не попадает.
+2. Запустите PostgreSQL: `docker-compose up -d` (берёт настройки из `.env`).
+3. Один раз создайте схему и роль программы: `make db-init`. Схему создаёт администратор `POSTGRES_ADMIN_USER`, а программа подключается под ролью `DATABASE_USER` из [database/roles.sql](database/roles.sql): она читает и записывает данные, но не может менять схему, правила и справочники. Запросы программы лежат в [database/queries](database/queries).
+4. Соберите сервер и worker командой `make`.
+5. Запустите `make run-server`, во втором терминале — `make run-worker`, в третьем — `make run-frontend` (перед первым запуском `cd frontend && npm install`). Эти команды сами читают `.env`.
+6. Откройте [локальный сайт](http://127.0.0.1:5173/), зарегистрируйтесь и загрузите файл. Запросы к `/api` Vite пересылает серверной части, так же как nginx на сервере, поэтому сайт и API находятся на одном адресе.
 
 ## Развёртывание
 
 Пример настроек nginx лежит в [deploy/nginx.conf](deploy/nginx.conf). В нём HTTPS, раздача собранного сайта, передача `/api/` серверной части и ограничение попыток входа и регистрации: не больше 10 в минуту с одного адреса (сразу допускается ещё 5). На лишние попытки nginx отвечает «Слишком много попыток входа».
 
 1. Замените в файле `analyzer.example.ru` на свой домен и пути к сертификатам.
-2. Соберите сайт командой `cd frontend && VITE_API_BASE_URL=/api npm run build` и скопируйте содержимое `frontend/dist` в `/var/www/security-event-analyzer`.
-3. Запустите серверную часть с `API_HOST=127.0.0.1`, чтобы порт 8080 был доступен только nginx, а не всей сети. Иначе ограничение попыток входа можно обойти, обратившись к серверу напрямую. Запустите worker.
+2. Соберите сайт командой `cd frontend && npm run build` и скопируйте содержимое `frontend/dist` в `/var/www/security-event-analyzer`.
+3. Настройки положите в файл `/etc/security-event-analyzer/env` с правами `600` (владелец — root) и подключите его к службам systemd строкой `EnvironmentFile=`. Оставьте `API_HOST=127.0.0.1`, чтобы порт API был доступен только nginx: иначе ограничение попыток входа можно обойти, обратившись к серверу напрямую.
+4. Серверную часть и worker запускайте под одним отдельным пользователем ОС. Каталог загрузок программа создаёт с правами `700`, а файлы — с правами `600`, поэтому их может прочитать только этот пользователь.
 
 ## Примеры и тесты
 
-- [Учебный SSH-журнал](examples/demo-auth.log), [учебный журнал Nginx](examples/demo-nginx.log) и [учебный журнал Suricata](examples/demo-eve.jsonl) не содержат реальных пользовательских данных.
+- [Учебный SSH-журнал](examples/demo-auth.log), [учебный журнал Nginx](examples/demo-nginx.log), [учебный журнал Suricata](examples/demo-eve.jsonl) и учебные захваты [demo-ports-syn.pcap](examples/demo-ports-syn.pcap) (53 пакета SYN) и [demo-host-icmp-udp.pcap](examples/demo-host-icmp-udp.pcap) (37 пакетов, один обрезан) не содержат реальных пользовательских данных.
 - Учебный PCAP можно создать командой `python3 tests/integration/test_analysis.py --demo-pcap demo-scans.pcap`.
 - `make test-db` проверяет работу с базой, пул подключений и хранилища, `make test-server` — все адреса API на временной PostgreSQL, `make test-worker` — разбор файлов, правила и обработку заданий вместе с сервером, `make test-integration` — сервер и worker вместе на демо-файлах всех четырёх типов, `make test-frontend` — экспорт PDF и CSV.

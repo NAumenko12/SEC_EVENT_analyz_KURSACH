@@ -10,7 +10,6 @@ private:
     string name;
     string user;
     string password;
-    string ReadEnv(const char* key, const string& fallback) const;
     string Quote(const string& value) const;
 
 public:

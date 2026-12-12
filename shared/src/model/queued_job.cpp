@@ -2,8 +2,7 @@
 
 QueuedJob::QueuedJob() : id(0){}
 
-QueuedJob::QueuedJob(uint32_t id, const string& sourceType, const string& storedName)
-    : id(id), sourceType(sourceType), storedName(storedName){}
+QueuedJob::QueuedJob(uint32_t id, const string& sourceType, const string& storedName): id(id), sourceType(sourceType), storedName(storedName){}
 
 uint32_t QueuedJob::Id() const{
     return id;

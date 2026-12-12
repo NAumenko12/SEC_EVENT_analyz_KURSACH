@@ -89,8 +89,6 @@ void SuricataParser::ParseLine(const string& text, long long lineNumber, ParseRe
     event.SetProtocol(Protocol(Text(row, "proto")), false);
     event.SetDetail("signature", signature);
     event.SetDetail("alert_severity", to_string(level->get<int>()));
-    event.SetHost("", "suricata");
     event.SetMessage(signature);
-    event.SetRaw(text);
     result.AddEvent(event);
 }

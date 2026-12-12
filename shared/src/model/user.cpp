@@ -2,8 +2,7 @@
 
 User::User() : id(0){}
 
-User::User(uint32_t id, const string& username, const string& email, const string& role)
-    : id(id), username(username), email(email), role(role){}
+User::User(uint32_t id, const string& username, const string& email, const string& role): id(id), username(username), email(email), role(role){}
 
 void User::SetPasswordHash(const string& hash){
     passwordHash = hash;

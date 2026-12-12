@@ -176,9 +176,10 @@ def main():
         pg_port = free_port()
         api_port = free_port()
         env = dict(os.environ, DATABASE_HOST=folder, DATABASE_PORT=str(pg_port), DATABASE_NAME="postgres",
-                   DATABASE_USER="sea_test", DATABASE_PASSWORD="", API_HOST="127.0.0.1",
+                   DATABASE_USER="sea_app", DATABASE_PASSWORD="test_app_password", API_HOST="127.0.0.1",
                    API_PORT=str(api_port), UPLOAD_DIRECTORY=str(temp / "uploads"),
-                   QUERY_DIRECTORY=str(ROOT / "database/queries"))
+                   QUERY_DIRECTORY=str(ROOT / "database/queries"), API_THREADS="8",
+                   API_DB_CONNECTIONS="4", WORKER_THREADS="2")
         subprocess.run(["initdb", "-D", str(db), "-U", "sea_test", "-A", "trust", "--no-locale", "-E", "UTF8"], check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["pg_ctl", "-D", str(db), "-l", str(temp / "postgres.log"), "-o",
                         f"-k {folder} -p {pg_port} -c listen_addresses=''", "-w", "start"], check=True)
@@ -187,6 +188,9 @@ def main():
             subprocess.run(["psql", "-X", "-v", "ON_ERROR_STOP=1", "-h", folder, "-p", str(pg_port),
                             "-U", "sea_test", "-d", "postgres", "-f", str(ROOT / "database/schema.sql")],
                            check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(["psql", "-X", "-h", folder, "-p", str(pg_port), "-U", "sea_test", "-d", "postgres",
+                            "-v", "app_user=sea_app", "-v", "app_password=test_app_password",
+                            "-f", str(ROOT / "database/roles.sql")], check=True, stdout=subprocess.DEVNULL)
             with (temp / "processes.log").open("w+") as logs:
                 for name in ("api", "worker"):
                     processes.append(subprocess.Popen([ROOT / "build" / f"security_analyzer_{name}"],

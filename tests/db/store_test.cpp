@@ -14,7 +14,6 @@
 #include "store/rule_store.h"
 #include "store/session_store.h"
 #include "store/source_type_store.h"
-#include "store/upload_store.h"
 #include "store/user_store.h"
 #include "taken_jobs.h"
 
@@ -39,7 +38,7 @@ string TimeOfLine(int line){
 Job CreateJob(DbSession& db, uint32_t userId, const string& source, int number){
     NewUpload upload(userId, source, "file" + to_string(number) + ".log");
     upload.SetFile("stored-" + to_string(userId) + "-" + to_string(number), 100, string(64, 'a'));
-    return UploadStore(db).CreateWithJob(upload);
+    return JobStore(db).Create(upload);
 }
 
 vector<Event> MakePackets(int count){
@@ -49,7 +48,6 @@ vector<Event> MakePackets(int count){
         event.SetSource("10.0.0.5", 40000 + line % 1000);
         event.SetDestination("10.0.0.9", line % 1024);
         event.SetProtocol(line % 2 == 0 ? "tcp" : "udp", line % 100 == 0);
-        event.SetRaw("packet " + to_string(line));
         events.push_back(event);
     }
     return events;
@@ -223,7 +221,7 @@ void Run(DbPool& pool){
     TestSessions(db, alice);
     Check(SourceTypeStore(db).List().size() == 4, "4 типа источников");
     Job aliceJob = CreateJob(db, alice.Id(), "pcap", 0);
-    Check(aliceJob.Status() == "queued" && aliceJob.UploadId() > 0, "загрузка создала задание в очереди");
+    Check(aliceJob.Status() == "queued" && aliceJob.Id() > 0, "загрузка создала задание в очереди");
     vector<uint32_t> bobJobs;
     for (int i = 1; i <= 40; ++i){
         bobJobs.push_back(CreateJob(db, bob.Id(), "auth_log", i).Id());

@@ -20,11 +20,8 @@ private:
     int destinationPort;
     string protocol;
     bool truncated;
-    string hostname;
     string username;
-    string process;
     string message;
-    string raw;
     map<string, string> details;
 
 public:
@@ -36,10 +33,8 @@ public:
     void SetSource(const string& ip, int port);
     void SetDestination(const string& ip, int port);
     void SetProtocol(const string& protocol, bool truncated);
-    void SetHost(const string& hostname, const string& process);
     void SetUsername(const string& username);
     void SetMessage(const string& message);
-    void SetRaw(const string& raw);
     void SetDetail(const string& name, const string& value);
     uint32_t Id() const;
     long long LineNumber() const;
@@ -54,10 +49,7 @@ public:
     int DestinationPort() const;
     const string& Protocol() const;
     bool Truncated() const;
-    const string& Hostname() const;
     const string& Username() const;
-    const string& Process() const;
     const string& Message() const;
-    const string& Raw() const;
     string Detail(const string& name) const;
 };

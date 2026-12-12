@@ -35,21 +35,12 @@ void Event::SetProtocol(const string& protocol, bool truncated){
     this->truncated = truncated;
 }
 
-void Event::SetHost(const string& hostname, const string& process){
-    this->hostname = hostname;
-    this->process = process;
-}
-
 void Event::SetUsername(const string& username){
     this->username = username;
 }
 
 void Event::SetMessage(const string& message){
     this->message = message;
-}
-
-void Event::SetRaw(const string& raw){
-    this->raw = raw;
 }
 
 void Event::SetDetail(const string& name, const string& value){
@@ -108,25 +99,14 @@ bool Event::Truncated() const{
     return truncated;
 }
 
-const string& Event::Hostname() const{
-    return hostname;
-}
-
 const string& Event::Username() const{
     return username;
-}
-
-const string& Event::Process() const{
-    return process;
 }
 
 const string& Event::Message() const{
     return message;
 }
 
-const string& Event::Raw() const{
-    return raw;
-}
 
 string Event::Detail(const string& name) const{
     auto detail = details.find(name);

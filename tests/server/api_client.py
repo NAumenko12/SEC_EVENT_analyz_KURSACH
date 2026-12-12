@@ -1,3 +1,4 @@
+import os
 import json
 import subprocess
 from urllib.error import HTTPError
@@ -51,3 +52,9 @@ def sql(query):
     result = subprocess.run(["psql", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-c", query],
                             capture_output=True, text=True, check=True)
     return result.stdout.strip()
+
+
+def app_sql_denied(query):
+    result = subprocess.run(["psql", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-U", os.environ["DATABASE_USER"], "-c", query],
+                            capture_output=True, text=True)
+    return result.returncode != 0 and ("permission denied" in result.stderr or "must be owner" in result.stderr)

@@ -1,106 +1,106 @@
 -- Схема базы данных «Анализатор событий безопасности».
--- 15 таблиц: 6 справочников и 9 таблиц с данными. Файл применяется к пустой базе.
--- Первая часть создаёт таблицы, вторая заполняет справочники и правила.
+-- 14 таблиц: 6 справочников и 8 таблиц с данными. Файл применяется к пустой базе.
+-- Типы столбцов: INTEGER, TEXT, TIMESTAMPTZ и BOOLEAN.
 
 BEGIN;
 
 CREATE TABLE user_roles (
-    code VARCHAR(20) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE source_types (
-    code VARCHAR(30) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
     description TEXT NOT NULL
 );
 
 CREATE TABLE job_statuses (
-    code VARCHAR(20) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE severity_levels (
-    code VARCHAR(20) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
-    rank SMALLINT NOT NULL UNIQUE,
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    rank INTEGER NOT NULL UNIQUE,
 
     CONSTRAINT chk_severity_levels_rank CHECK (rank BETWEEN 0 AND 4)
 );
 
 CREATE TABLE event_outcomes (
-    code VARCHAR(20) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE event_types (
-    code VARCHAR(50) PRIMARY KEY,
-    fk_source_type_code VARCHAR(30) NOT NULL REFERENCES source_types(code),
-    name VARCHAR(150) NOT NULL,
+    code TEXT PRIMARY KEY,
+    fk_source_type_code TEXT NOT NULL REFERENCES source_types(code),
+    name TEXT NOT NULL,
     description TEXT NOT NULL
 );
 
 CREATE TABLE users (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_role_code VARCHAR(20) NOT NULL DEFAULT 'user' REFERENCES user_roles(code),
-    username VARCHAR(50) NOT NULL UNIQUE,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
+    fk_role_code TEXT NOT NULL DEFAULT 'user' REFERENCES user_roles(code),
+    username TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
 
-    CONSTRAINT chk_users_username CHECK (username = lower(username) AND length(trim(username)) > 0),
-    CONSTRAINT chk_users_email CHECK (email = lower(email) AND length(trim(email)) > 0),
+    CONSTRAINT chk_users_username CHECK (username = lower(username) AND length(username) BETWEEN 3 AND 32),
+    CONSTRAINT chk_users_email CHECK (email = lower(email) AND length(email) BETWEEN 3 AND 254),
     CONSTRAINT chk_users_password_hash CHECK (length(password_hash) > 0)
 );
 
 CREATE TABLE user_sessions (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fk_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token_hash CHAR(64) NOT NULL UNIQUE,
+    token_hash TEXT NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT chk_user_sessions_token_hash CHECK (token_hash ~ '^[0-9a-f]{64}$')
 );
 
-CREATE TABLE uploads (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    fk_source_type_code VARCHAR(30) NOT NULL REFERENCES source_types(code),
-    original_filename VARCHAR(255) NOT NULL,
-    stored_filename VARCHAR(255) NOT NULL UNIQUE,
-    size_bytes BIGINT NOT NULL,
-    sha256 CHAR(64) NOT NULL,
-
-    CONSTRAINT chk_uploads_original_filename CHECK (length(trim(original_filename)) > 0),
-    CONSTRAINT chk_uploads_stored_filename CHECK (length(trim(stored_filename)) > 0),
-    CONSTRAINT chk_uploads_size CHECK (size_bytes > 0),
-    CONSTRAINT chk_uploads_sha256 CHECK (sha256 ~ '^[0-9a-f]{64}$')
-);
-
+-- Задание — анализ одного загруженного файла. Сведения о файле хранятся здесь же:
+-- у каждого файла ровно одно задание, повторно задание не запускается.
 CREATE TABLE analysis_jobs (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_upload_id INTEGER NOT NULL UNIQUE REFERENCES uploads(id) ON DELETE CASCADE,
-    fk_status_code VARCHAR(20) NOT NULL DEFAULT 'queued' REFERENCES job_statuses(code),
-    progress SMALLINT NOT NULL DEFAULT 0,
-    processed_records BIGINT NOT NULL DEFAULT 0,
+    fk_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    fk_source_type_code TEXT NOT NULL REFERENCES source_types(code),
+    fk_status_code TEXT NOT NULL DEFAULT 'queued' REFERENCES job_statuses(code),
+    original_filename TEXT NOT NULL,
+    stored_filename TEXT NOT NULL UNIQUE,
+    size_bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    progress INTEGER NOT NULL DEFAULT 0,
+    processed_records INTEGER NOT NULL DEFAULT 0,
+    error_message TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at TIMESTAMPTZ,
 
+    CONSTRAINT chk_analysis_jobs_original_filename CHECK (length(original_filename) BETWEEN 1 AND 255),
+    CONSTRAINT chk_analysis_jobs_stored_filename CHECK (length(stored_filename) > 0),
+    CONSTRAINT chk_analysis_jobs_size CHECK (size_bytes > 0),
+    CONSTRAINT chk_analysis_jobs_sha256 CHECK (sha256 ~ '^[0-9a-f]{64}$'),
     CONSTRAINT chk_analysis_jobs_progress CHECK (progress BETWEEN 0 AND 100),
     CONSTRAINT chk_analysis_jobs_processed CHECK (processed_records >= 0)
 );
 
+-- Журнал смены состояний. Заполняется только триггером trg_analysis_jobs_status.
 CREATE TABLE job_status_history (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fk_job_id INTEGER NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
-    fk_status_code VARCHAR(20) NOT NULL REFERENCES job_statuses(code),
+    fk_status_code TEXT NOT NULL REFERENCES job_statuses(code),
     message TEXT,
     changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE detection_rules (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_source_type_code VARCHAR(30) NOT NULL REFERENCES source_types(code),
-    fk_severity_code VARCHAR(20) NOT NULL REFERENCES severity_levels(code),
-    code VARCHAR(50) NOT NULL UNIQUE,
-    name VARCHAR(150) NOT NULL,
+    fk_source_type_code TEXT NOT NULL REFERENCES source_types(code),
+    fk_severity_code TEXT NOT NULL REFERENCES severity_levels(code),
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
     description TEXT NOT NULL,
     threshold_value INTEGER NOT NULL,
     time_window_seconds INTEGER,
@@ -114,26 +114,22 @@ CREATE TABLE detection_rules (
 CREATE TABLE events (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fk_job_id INTEGER NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
-    fk_event_type_code VARCHAR(50) NOT NULL REFERENCES event_types(code),
-    fk_severity_code VARCHAR(20) NOT NULL DEFAULT 'info' REFERENCES severity_levels(code),
-    fk_outcome_code VARCHAR(20) REFERENCES event_outcomes(code),
+    fk_event_type_code TEXT NOT NULL REFERENCES event_types(code),
+    fk_severity_code TEXT NOT NULL DEFAULT 'info' REFERENCES severity_levels(code),
+    fk_outcome_code TEXT REFERENCES event_outcomes(code),
     occurred_at TIMESTAMPTZ NOT NULL,
-    source_ip INET,
-    destination_ip INET,
+    source_ip TEXT,
+    destination_ip TEXT,
     source_port INTEGER,
     destination_port INTEGER,
-    protocol VARCHAR(20),
+    protocol TEXT,
     capture_truncated BOOLEAN,
-    hostname VARCHAR(255),
-    username VARCHAR(100),
-    process_name VARCHAR(100),
+    username TEXT,
     message TEXT,
-    raw_event TEXT NOT NULL,
-    source_line_number BIGINT NOT NULL,
+    source_line_number INTEGER NOT NULL,
 
     CONSTRAINT chk_events_source_port CHECK (source_port BETWEEN 0 AND 65535),
     CONSTRAINT chk_events_destination_port CHECK (destination_port BETWEEN 0 AND 65535),
-    CONSTRAINT chk_events_raw_event CHECK (length(raw_event) > 0),
     CONSTRAINT chk_events_line_number CHECK (source_line_number > 0),
     CONSTRAINT uq_events_job_line UNIQUE (fk_job_id, source_line_number)
 );
@@ -142,8 +138,8 @@ CREATE TABLE findings (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fk_rule_id INTEGER NOT NULL REFERENCES detection_rules(id),
     fk_job_id INTEGER NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
-    source_ip INET,
-    destination_ip INET,
+    source_ip TEXT,
+    destination_ip TEXT,
     description TEXT NOT NULL,
 
     CONSTRAINT chk_findings_description CHECK (length(trim(description)) > 0)
@@ -157,10 +153,27 @@ CREATE TABLE finding_events (
     CONSTRAINT uq_finding_events_pair UNIQUE (fk_finding_id, fk_event_id)
 );
 
+-- Время в едином формате ISO 8601 (UTC) для ответов API.
 CREATE FUNCTION iso_time(moment TIMESTAMPTZ) RETURNS TEXT
 LANGUAGE sql IMMUTABLE AS $$
     SELECT to_char(moment AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
 $$;
+
+-- При создании задания и при каждой смене состояния база сама добавляет строку в журнал.
+-- Функция выполняется с правами владельца схемы (SECURITY DEFINER), поэтому программе
+-- не нужно право записи в журнал и подделать его она не может.
+CREATE FUNCTION log_job_status() RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    INSERT INTO job_status_history (fk_job_id, fk_status_code, message)
+    VALUES (NEW.id, NEW.fk_status_code, NEW.error_message);
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_analysis_jobs_status
+AFTER INSERT OR UPDATE OF fk_status_code ON analysis_jobs
+FOR EACH ROW EXECUTE FUNCTION log_job_status();
 
 INSERT INTO user_roles (code, name) VALUES
     ('user', 'Пользователь'),

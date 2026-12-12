@@ -23,7 +23,6 @@ json JsonMapper::FromHistoryJob(const Job& job) const{
 json JsonMapper::FromJob(const Job& job) const{
     return {
         {"id", job.Id()},
-        {"uploadId", job.UploadId()},
         {"status", job.Status()},
         {"progress", job.Progress()},
         {"processedRecords", job.ProcessedRecords()},

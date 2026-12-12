@@ -4,7 +4,7 @@ import { createReportPdf, downloadReportPdf } from '../../frontend/src/jobs/repo
 
 const timestamp = '2026-11-28T12:00:00Z'
 const job = {
-  jobId: 8, uploadId: 6, status: 'completed', progress: 100,
+  jobId: 8, status: 'completed', progress: 100,
   processedRecords: 37, eventsCreated: 37, findingsCreated: 1, errorMessage: null,
   filename: 'учебный-захват.pcap', createdAt: timestamp, finishedAt: timestamp,
   sha256: 'a'.repeat(64),

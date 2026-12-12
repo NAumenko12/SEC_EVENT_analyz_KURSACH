@@ -4,7 +4,6 @@
 #include <vector>
 #include "auth/crypto.h"
 #include "chain/api_handler.h"
-#include "chain/cors_handler.h"
 #include "commands/api_command.h"
 #include "database/db_pool.h"
 
@@ -19,7 +18,6 @@ private:
     unique_ptr<httplib::Server> server;
     DbPool& pool;
     const Crypto& crypto;
-    CorsHandler cors;
     vector<unique_ptr<ApiHandler>> handlers;
     ApiHandler* Keep(ApiHandler* handler);
     ApiHandler* BuildChain(const ApiCommand& command, bool needsAuth);

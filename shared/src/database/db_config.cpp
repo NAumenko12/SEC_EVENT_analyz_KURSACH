@@ -1,20 +1,13 @@
 #include "db_config.h"
-#include <cstdlib>
+#include "config/env_reader.h"
 
 DbConfig::DbConfig(){
-    host = ReadEnv("DATABASE_HOST", "127.0.0.1");
-    port = ReadEnv("DATABASE_PORT", "5433");
-    name = ReadEnv("DATABASE_NAME", "sec_event_anal");
-    user = ReadEnv("DATABASE_USER", "sea_admin");
-    password = ReadEnv("DATABASE_PASSWORD", "sea_local_development");
-}
-
-string DbConfig::ReadEnv(const char* key, const string& fallback) const{
-    const char* value = getenv(key);
-    if (value == nullptr || value[0] == '\0'){
-        return fallback;
-    }
-    return value;
+    EnvReader env;
+    host = env.Text("DATABASE_HOST");
+    port = env.Text("DATABASE_PORT");
+    name = env.Text("DATABASE_NAME");
+    user = env.Text("DATABASE_USER");
+    password = env.Text("DATABASE_PASSWORD");
 }
 
 string DbConfig::Quote(const string& value) const{

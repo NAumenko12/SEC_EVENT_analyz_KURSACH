@@ -7,8 +7,7 @@ bool JobQueue::TakeNext(QueuedJob& job){
     if (result.RowCount() == 0){
         return false;
     }
-    job = QueuedJob(result.GetUint(0, "id"), result.GetText(0, "source_type"),
-                    result.GetText(0, "stored_filename"));
+    job = QueuedJob(result.GetUint(0, "id"), result.GetText(0, "source_type"), result.GetText(0, "stored_filename"));
     return true;
 }
 

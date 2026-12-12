@@ -18,9 +18,12 @@ trap cleanup EXIT
 initdb -D "$TEMP/db" -U sea_test -A trust --no-locale -E UTF8 >/dev/null
 pg_ctl -D "$TEMP/db" -l "$TEMP/postgres.log" -o "-k $TEMP -p 55435 -c listen_addresses=''" -w start >/dev/null
 psql -X -q -v ON_ERROR_STOP=1 -h "$TEMP" -p 55435 -U sea_test -d postgres -f "$ROOT/database/schema.sql"
+psql -X -q -h "$TEMP" -p 55435 -U sea_test -d postgres -v app_user=sea_app -v app_password=test_app_password \
+    -f "$ROOT/database/roles.sql" >/dev/null
 
-export DATABASE_HOST="$TEMP" DATABASE_PORT=55435 DATABASE_NAME=postgres DATABASE_USER=sea_test DATABASE_PASSWORD=none
+export DATABASE_HOST="$TEMP" DATABASE_PORT=55435 DATABASE_NAME=postgres DATABASE_USER=sea_app DATABASE_PASSWORD=test_app_password
 export QUERY_DIRECTORY="$ROOT/database/queries" UPLOAD_DIRECTORY="$TEMP/uploads" API_HOST=127.0.0.1 API_PORT=18080
+export API_THREADS=8 API_DB_CONNECTIONS=4 WORKER_THREADS=2
 export PGHOST="$TEMP" PGPORT=55435 PGUSER=sea_test PGDATABASE=postgres TEST_UPLOAD_DIRECTORY="$TEMP/uploads"
 
 "$ROOT/$1" > "$TEMP/server.log" 2>&1 &

@@ -1,7 +1,6 @@
 #include "db_connection.h"
 
-DbConnection::DbConnection(const string& connInfo, const QueryStore& queries)
-    : connInfo(connInfo), queries(queries){
+DbConnection::DbConnection(const string& connInfo, const QueryStore& queries): connInfo(connInfo), queries(queries){
     conn = PQconnectdb(connInfo.c_str());
     if (PQstatus(conn) != CONNECTION_OK){
         string message = PQerrorMessage(conn);

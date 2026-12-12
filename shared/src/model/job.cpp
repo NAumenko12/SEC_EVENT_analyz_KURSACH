@@ -3,11 +3,10 @@
 Job::Job() : Job(0, "", "", ""){}
 
 Job::Job(uint32_t id, const string& filename, const string& sourceType, const string& status)
-    : id(id), uploadId(0), filename(filename), sourceType(sourceType), status(status),
+    : id(id), filename(filename), sourceType(sourceType), status(status),
       progress(0), processedRecords(0), eventsCreated(0), findingsCreated(0){}
 
-void Job::SetUpload(uint32_t uploadId, const string& sha256){
-    this->uploadId = uploadId;
+void Job::SetSha256(const string& sha256){
     this->sha256 = sha256;
 }
 
@@ -32,10 +31,6 @@ void Job::SetError(const string& message){
 
 uint32_t Job::Id() const{
     return id;
-}
-
-uint32_t Job::UploadId() const{
-    return uploadId;
 }
 
 const string& Job::Filename() const{

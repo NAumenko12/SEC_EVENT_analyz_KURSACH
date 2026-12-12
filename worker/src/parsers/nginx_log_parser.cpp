@@ -47,7 +47,5 @@ void NginxLogParser::ParseLine(const string& text, long long lineNumber, ParseRe
     } else {
         event.SetMessage("Некорректный запрос → " + to_string(status));
     }
-    event.SetHost("", "nginx");
-    event.SetRaw(text);
     result.AddEvent(event);
 }

@@ -63,12 +63,11 @@ check(status == 401, "после выхода токен не действует
 status, body, _ = api.call("GET", "/auth/me", first_token)
 check(status == 200, "другая сессия того же пользователя жива")
 
-status, body, headers = api.call("OPTIONS", "/auth/me", headers={"Origin": "http://127.0.0.1:5173"})
-check(status == 204 and headers["Access-Control-Allow-Origin"] == "http://127.0.0.1:5173", "OPTIONS для сайта: 204 и CORS")
-status, body, headers = api.call("GET", "/auth/me", headers={"Origin": "http://localhost:5173"})
-check(status == 401 and headers["Access-Control-Allow-Origin"] == "http://localhost:5173", "CORS есть и у ответа с ошибкой")
-status, body, headers = api.call("GET", "/health", headers={"Origin": "http://evil.test"})
-check(headers["Access-Control-Allow-Origin"] is None, "чужому сайту CORS не выдаётся")
+cors_answers = [api.call(method, path, headers={"Origin": origin})
+                for method, path in [("GET", "/health"), ("GET", "/auth/me"), ("OPTIONS", "/auth/login")]
+                for origin in ["http://evil.test", "http://127.0.0.1:5173"]]
+check(all(headers["Access-Control-Allow-Origin"] is None for _, _, headers in cors_answers),
+      "CORS не выдаётся ни одному сайту: API доступен только со своего адреса")
 
 status, body, _ = api.call("GET", "/no-such-path")
 check(status == 404 and body["message"] == "Адрес не найден", "неизвестный адрес: 404 в JSON", body)

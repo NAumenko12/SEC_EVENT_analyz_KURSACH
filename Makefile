@@ -3,7 +3,24 @@ NPM ?= npm
 BUILD_DIR := build
 
 LIBPQ_PREFIX ?= $(shell brew --prefix libpq 2>/dev/null)
+ifneq ($(LIBPQ_PREFIX),)
 LIBPQ_CFLAGS := -I$(LIBPQ_PREFIX)/include
+LIBPQ_LIBS := -L$(LIBPQ_PREFIX)/lib -Wl,-rpath,$(LIBPQ_PREFIX)/lib -lpq
+else
+LIBPQ_CFLAGS := $(shell pkg-config --cflags libpq 2>/dev/null)
+LIBPQ_LIBS := $(shell pkg-config --libs libpq 2>/dev/null)
+endif
+
+SODIUM_PREFIX ?= $(shell brew --prefix libsodium 2>/dev/null)
+ifneq ($(SODIUM_PREFIX),)
+SODIUM_CFLAGS := -I$(SODIUM_PREFIX)/include
+SODIUM_LIBS := -L$(SODIUM_PREFIX)/lib -Wl,-rpath,$(SODIUM_PREFIX)/lib -lsodium
+else
+SODIUM_CFLAGS := $(shell pkg-config --cflags libsodium 2>/dev/null)
+SODIUM_LIBS := $(shell pkg-config --libs libsodium 2>/dev/null)
+endif
+
+FLAGS := -I$(LIBPQ_PREFIX)/include
 LIBPQ_LIBS := -L$(LIBPQ_PREFIX)/lib -Wl,-rpath,$(LIBPQ_PREFIX)/lib -lpq
 
 SODIUM_PREFIX ?= $(shell brew --prefix libsodium 2>/dev/null)
@@ -12,7 +29,7 @@ SODIUM_LIBS := -L$(SODIUM_PREFIX)/lib -Wl,-rpath,$(SODIUM_PREFIX)/lib -lsodium
 
 FLAGS := -std=c++20 -Wall -Wextra -Wpedantic -O2 -Ishared/src -Ithird_party $(LIBPQ_CFLAGS) -MMD -MP
 
-DB_SOURCES := $(wildcard shared/src/database/*.cpp)
+DB_SOURCES := $(wildcard shared/src/database/*.cpp shared/src/config/*.cpp)
 STORE_SOURCES := $(wildcard shared/src/model/*.cpp shared/src/store/*.cpp shared/src/log/*.cpp)
 SERVER_SOURCES := $(wildcard server/src/*.cpp server/src/*/*.cpp)
 WORKER_SOURCES := $(wildcard worker/src/*/*.cpp)
@@ -23,10 +40,12 @@ STORE_TEST_TARGET := $(BUILD_DIR)/store_test
 WORKER_TARGET := $(BUILD_DIR)/security_analyzer_worker
 WORKER_TEST_TARGET := $(BUILD_DIR)/worker_test
 
+LOAD_ENV := set -a; if [ -f .env ]; then . ./.env; fi; set +a;
+
 objects = $(patsubst %.cpp,$(BUILD_DIR)/obj/%.o,$(1))
 
-.PHONY: all server run-server test-server worker run-worker test-worker test-integration test-db test-frontend frontend frontend-lint \
-	check-libpq check-libsodium check-node clean help
+.PHONY: all server run-server test-server worker run-worker test-worker test-integration test-db test-frontend frontend run-frontend frontend-lint db-init \
+	check-libpq check-libsodium check-libpcap check-node clean help
 
 all: server worker
 
@@ -66,15 +85,15 @@ $(WORKER_TEST_TARGET): $(call objects,tests/worker/worker_test.cpp tests/worker/
 server: check-libpq check-libsodium $(SERVER_TARGET)
 
 run-server: server
-	./$(SERVER_TARGET)
+	$(LOAD_ENV) ./$(SERVER_TARGET)
 
 test-server: server
 	tests/server/run_server_test.sh $(SERVER_TARGET) tests/server/test_auth.py tests/server/test_jobs.py
 
-worker: check-libpq $(WORKER_TARGET)
+worker: check-libpq check-libpcap $(WORKER_TARGET)
 
 run-worker: worker
-	./$(WORKER_TARGET)
+	$(LOAD_ENV) ./$(WORKER_TARGET)
 
 test-worker: worker server $(WORKER_TEST_TARGET)
 	./$(WORKER_TEST_TARGET)
@@ -93,18 +112,34 @@ test-frontend: check-node
 frontend: check-node
 	cd frontend && $(NPM) run build
 
+run-frontend: check-node
+	cd frontend && $(NPM) run dev
+
+db-init:
+	@$(LOAD_ENV) PGPASSWORD="$$POSTGRES_ADMIN_PASSWORD" psql -X -q -v ON_ERROR_STOP=1 -h "$$DATABASE_HOST" -p "$$DATABASE_PORT" \
+		-U "$$POSTGRES_ADMIN_USER" -d "$$DATABASE_NAME" -f database/schema.sql
+	@$(LOAD_ENV) PGPASSWORD="$$POSTGRES_ADMIN_PASSWORD" psql -X -q -h "$$DATABASE_HOST" -p "$$DATABASE_PORT" \
+		-U "$$POSTGRES_ADMIN_USER" -d "$$DATABASE_NAME" -v app_user="$$DATABASE_USER" -v app_password="$$DATABASE_PASSWORD" \
+		-f database/roles.sql
+
 frontend-lint: check-node
 	cd frontend && $(NPM) run lint
 
 check-libpq:
-	@test -f "$(LIBPQ_PREFIX)/include/libpq-fe.h" || { \
-		echo "Ошибка: libpq не найдена. Установите её командой brew install libpq."; \
+	@echo '#include <libpq-fe.h>' | $(CXX) $(LIBPQ_CFLAGS) -fsyntax-only -x c++ - 2>/dev/null || { \
+		echo "Ошибка: libpq не найдена. Установите её: brew install libpq или sudo apt install libpq-dev."; \
 		exit 1; \
 	}
 
 check-libsodium:
-	@test -f "$(SODIUM_PREFIX)/include/sodium.h" || { \
-		echo "Ошибка: libsodium не найдена. Установите её командой brew install libsodium."; \
+	@echo '#include <sodium.h>' | $(CXX) $(SODIUM_CFLAGS) -fsyntax-only -x c++ - 2>/dev/null || { \
+		echo "Ошибка: libsodium не найдена. Установите её: brew install libsodium или sudo apt install libsodium-dev."; \
+		exit 1; \
+	}
+
+check-libpcap:
+	@echo '#include <pcap/pcap.h>' | $(CXX) -fsyntax-only -x c++ - 2>/dev/null || { \
+		echo "Ошибка: libpcap не найдена. Установите её: sudo apt install libpcap-dev."; \
 		exit 1; \
 	}
 
@@ -133,5 +168,7 @@ help:
 	@echo "  make test-db       Проверить работу с БД, пул подключений и хранилища"
 	@echo "  make test-frontend Проверить экспорт CSV и PDF"
 	@echo "  make frontend      Собрать React-интерфейс"
+	@echo "  make run-frontend  Запустить React-интерфейс для разработки"
+	@echo "  make db-init       Создать схему и роль программы в пустой базе (один раз)"
 	@echo "  make frontend-lint Проверить React линтером"
 	@echo "  make clean         Удалить каталог build"

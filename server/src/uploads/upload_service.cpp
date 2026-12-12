@@ -3,12 +3,11 @@
 #include <fstream>
 #include "http/api_error.h"
 #include "pcap_format.h"
-#include "store/upload_store.h"
+#include "store/job_store.h"
 #include "suricata_format.h"
 #include "text_log_format.h"
 
-UploadService::UploadService(const Crypto& crypto, const string& directory)
-    : crypto(crypto), directory(directory){
+UploadService::UploadService(const Crypto& crypto, const string& directory): crypto(crypto), directory(directory){
     formats["auth_log"] = make_unique<TextLogFormat>();
     formats["nginx_access"] = make_unique<TextLogFormat>();
     formats["suricata_eve"] = make_unique<SuricataFormat>();
@@ -41,7 +40,12 @@ string UploadService::Extension(const string& filename) const{
 
 void UploadService::SaveFile(const string& path, const string& content) const{
     filesystem::create_directories(directory);
+    filesystem::permissions(directory, filesystem::perms::owner_all);
     ofstream out(path, ios::binary);
+    if (!out){
+        throw runtime_error("Не удалось создать файл " + path);
+    }
+    filesystem::permissions(path, filesystem::perms::owner_read | filesystem::perms::owner_write);
     out.write(content.data(), content.size());
     if (!out){
         throw runtime_error("Не удалось сохранить файл " + path);
@@ -65,7 +69,7 @@ Job UploadService::Save(DbSession& db, uint32_t userId, const string& sourceType
     string path = (filesystem::path(directory) / upload.StoredName()).string();
     SaveFile(path, file.Content());
     try{
-        return UploadStore(db).CreateWithJob(upload);
+        return JobStore(db).Create(upload);
     } catch (...){
         filesystem::remove(path);
         throw;

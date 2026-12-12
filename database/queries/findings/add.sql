@@ -6,10 +6,6 @@ WITH new_finding AS (
     INSERT INTO finding_events (fk_finding_id, fk_event_id)
     SELECT new_finding.id, e.id
     FROM new_finding
-    JOIN events e ON e.fk_job_id = $1
-    WHERE e.source_line_number IN (
-        SELECT value::bigint FROM jsonb_array_elements_text($6::jsonb))
-    RETURNING id
+    JOIN events e ON e.fk_job_id = $1 AND e.source_line_number = ANY($6::integer[])
 )
-SELECT new_finding.id, (SELECT count(*) FROM links) AS linked
-FROM new_finding;
+SELECT id FROM new_finding;

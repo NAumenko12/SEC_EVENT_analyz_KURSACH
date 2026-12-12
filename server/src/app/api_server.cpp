@@ -21,9 +21,8 @@ ApiHandler* ApiServer::Keep(ApiHandler* handler){
 }
 
 ApiHandler* ApiServer::BuildChain(const ApiCommand& command, bool needsAuth){
-    ApiHandler* first = Keep(new CorsHandler());
-    ApiHandler* last = Keep(new ErrorHandler());
-    first->SetNext(last);
+    ApiHandler* first = Keep(new ErrorHandler());
+    ApiHandler* last = first;
     if (needsAuth){
         ApiHandler* auth = Keep(new AuthHandler(crypto));
         last->SetNext(auth);
@@ -44,7 +43,6 @@ void ApiServer::Route(const string& method, const string& pattern, const ApiComm
     } else {
         server->Post(pattern, handler);
     }
-    server->Options(pattern, handler);
 }
 
 void ApiServer::SetErrorAnswer(){
@@ -53,7 +51,6 @@ void ApiServer::SetErrorAnswer(){
             return;
         }
         ApiContext context(request, response, pool);
-        cors.AddHeaders(context);
         string message = "Некорректный запрос";
         if (response.status == 404){
             message = "Адрес не найден";

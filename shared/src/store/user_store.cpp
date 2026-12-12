@@ -3,8 +3,7 @@
 UserStore::UserStore(DbSession& db) : db(db){}
 
 User UserStore::FromRow(const DbResult& result, int row){
-    User user(result.GetUint(row, "id"), result.GetText(row, "username"),
-              result.GetText(row, "email"), result.GetText(row, "role"));
+    User user(result.GetUint(row, "id"), result.GetText(row, "username"), result.GetText(row, "email"), result.GetText(row, "role"));
     user.SetPasswordHash(result.GetText(row, "password_hash"));
     return user;
 }

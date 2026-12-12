@@ -1,7 +1,6 @@
 #include "source_type.h"
 
-SourceType::SourceType(const string& code, const string& name, const string& description)
-    : code(code), name(name), description(description){}
+SourceType::SourceType(const string& code, const string& name, const string& description): code(code), name(name), description(description){}
 
 const string& SourceType::Code() const{
     return code;

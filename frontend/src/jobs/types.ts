@@ -13,7 +13,6 @@ export type CaptureSummary = {
 }
 
 export type CreatedJob = {
-  uploadId: number
   jobId: number
   status: JobStatus
   progress: number
