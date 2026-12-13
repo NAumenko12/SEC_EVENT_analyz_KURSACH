@@ -15,12 +15,13 @@ class UploadService{
 private:
     const Crypto& crypto;
     string directory;
+    uint32_t dailyMegabytes;
     map<string, unique_ptr<UploadFormat>> formats;
     string CheckName(const UploadedFile& file) const;
     string Extension(const string& filename) const;
     void SaveFile(const string& path, const string& content) const;
 
 public:
-    UploadService(const Crypto& crypto, const string& directory);
+    UploadService(const Crypto& crypto, const string& directory, uint32_t dailyMegabytes);
     Job Save(DbSession& db, uint32_t userId, const string& sourceType, const UploadedFile& file) const;
 };

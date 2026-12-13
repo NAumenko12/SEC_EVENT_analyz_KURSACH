@@ -1,10 +1,10 @@
 #include "udp_scan_rule.h"
 #include <map>
 
-UdpScanRule::UdpScanRule() : replyDelay(5 * 1000000LL){}
+UdpScanRule::UdpScanRule() : replyDelay(5 * 1000000){}
 
 vector<const Event*> UdpScanRule::Select(const vector<Event>& events) const{
-    map<string, vector<long long>> replies;
+    map<string, vector<int64_t>> replies;
     for (size_t i = 0; i < events.size(); ++i){
         if (Accepts(events[i])){
             string request = events[i].Detail("udp_source") + " " + events[i].Detail("udp_target") + " " + events[i].Detail("udp_port");
@@ -21,8 +21,8 @@ vector<const Event*> UdpScanRule::Select(const vector<Event>& events) const{
         if (found == replies.end()){
             continue;
         }
-        for (long long answered : found->second){
-            long long delay = answered - events[i].Moment();
+        for (int64_t answered : found->second){
+            int64_t delay = answered - events[i].Moment();
             if (delay >= 0 && delay <= replyDelay){
                 selected.push_back(&events[i]);
                 break;

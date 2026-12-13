@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <set>
 
-static bool IsEarlier(const Event* left, const Event* right){
+bool WindowRule::IsEarlier(const Event* left, const Event* right) const{
     if (left->Moment() != right->Moment()){
         return left->Moment() < right->Moment();
     }
@@ -29,13 +29,15 @@ map<string, vector<const Event*>> WindowRule::Group(const vector<const Event*>& 
         groups[Key(*events[i])].push_back(events[i]);
     }
     for (auto& group : groups){
-        sort(group.second.begin(), group.second.end(), IsEarlier);
+        sort(group.second.begin(), group.second.end(), [this](const Event* left, const Event* right){
+            return IsEarlier(left, right);
+        });
     }
     return groups;
 }
 
 void WindowRule::FindBest(const vector<const Event*>& group, const Rule& settings, size_t& from, size_t& to, int& best) const{
-    long long window = (long long)settings.WindowSeconds() * 1000000;
+    int64_t window = int64_t(settings.WindowSeconds()) * 1000000;
     map<string, int> inWindow;
     size_t left = 0;
     best = 0;

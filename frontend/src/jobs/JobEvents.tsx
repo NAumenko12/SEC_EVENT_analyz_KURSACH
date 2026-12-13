@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api/client'
-import { eventLabels, severityLabels, type JobEvent, type Page } from './types'
+import { eventLabels, severityLabels, type Finding, type JobEvent, type Page } from './types'
 
-type Props = { jobId: number; token: string; findingId: number | null; clearFinding: () => void }
+type Props = { jobNumber: number; token: string; finding: Finding | null; clearFinding: () => void }
 
-export function JobEvents({ jobId, token, findingId, clearFinding }: Props) {
+export function JobEvents({ jobNumber, token, finding, clearFinding }: Props) {
   const [after, setAfter] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const [page, setPage] = useState<Page<JobEvent> | null>(null)
@@ -12,14 +12,14 @@ export function JobEvents({ jobId, token, findingId, clearFinding }: Props) {
 
   useEffect(() => {
     const request = new AbortController()
-    const query = '?after=' + (after ?? '0') + '&finding=' + (findingId ?? 0)
-    void apiRequest<Page<JobEvent>>('/jobs/' + jobId + '/events' + query, { signal: request.signal }, token)
+    const query = '?after=' + (after ?? '0') + '&finding=' + (finding?.number ?? 0)
+    void apiRequest<Page<JobEvent>>('/jobs/' + jobNumber + '/events' + query, { signal: request.signal }, token)
       .then(setPage)
       .catch((reason: Error) => {
         if (!request.signal.aborted) setError(reason.message)
       })
     return () => request.abort()
-  }, [jobId, token, findingId, after, version])
+  }, [jobNumber, token, finding, after, version])
 
   function load(cursor: string | null) {
     setPage(null)
@@ -30,8 +30,8 @@ export function JobEvents({ jobId, token, findingId, clearFinding }: Props) {
 
   return (
     <section className="upload-section no-print">
-      <h2>{findingId ? 'События находки №' + findingId : 'События задания'}</h2>
-      {findingId && <button type="button" onClick={clearFinding}>Все события</button>}
+      <h2>{finding ? 'События находки «' + finding.title + '»' : 'События задания'}</h2>
+      {finding && <button type="button" onClick={clearFinding}>Все события</button>}
       {error && <p role="alert">{error} <button type="button" onClick={() => load(after)}>Повторить</button></p>}
       {!page && !error && <p role="status">Загружаем события…</p>}
       {page?.items.length === 0 && <p>Событий нет.</p>}
@@ -41,7 +41,7 @@ export function JobEvents({ jobId, token, findingId, clearFinding }: Props) {
             <thead><tr><th>Запись</th><th>Время</th><th>Тип</th><th>Критичность</th><th>Источник</th><th>Назначение</th><th>Описание</th></tr></thead>
             <tbody>
               {page.items.map((event) => (
-                <tr key={event.id}>
+                <tr key={event.recordNumber}>
                   <td>{event.recordNumber || '—'}</td>
                   <td>{new Date(event.occurredAt).toLocaleString('ru-RU')}</td>
                   <td>{eventLabels[event.type] ?? event.type}</td>

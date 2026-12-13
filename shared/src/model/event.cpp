@@ -1,14 +1,10 @@
 #include "event.h"
 
-Event::Event(long long lineNumber, const string& type, const string& occurredAt)
-    : id(0), lineNumber(lineNumber), moment(0), type(type), occurredAt(occurredAt), severity("info"),
+Event::Event(uint32_t lineNumber, const string& type, const string& occurredAt)
+    : lineNumber(lineNumber), moment(0), type(type), occurredAt(occurredAt), severity("info"),
       sourcePort(-1), destinationPort(-1), truncated(false){}
 
-void Event::SetId(uint32_t id){
-    this->id = id;
-}
-
-void Event::SetMoment(long long micros){
+void Event::SetMoment(int64_t micros){
     moment = micros;
 }
 
@@ -47,15 +43,11 @@ void Event::SetDetail(const string& name, const string& value){
     details[name] = value;
 }
 
-uint32_t Event::Id() const{
-    return id;
-}
-
-long long Event::LineNumber() const{
+uint32_t Event::LineNumber() const{
     return lineNumber;
 }
 
-long long Event::Moment() const{
+int64_t Event::Moment() const{
     return moment;
 }
 

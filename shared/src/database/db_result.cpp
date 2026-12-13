@@ -46,10 +46,6 @@ string DbResult::GetText(int row, const string& name) const{
     return PQgetvalue(result, row, Column(name));
 }
 
-long long DbResult::GetLong(int row, const string& name) const{
-    return stoll(GetText(row, name));
-}
-
 uint32_t DbResult::GetUint(int row, const string& name) const{
     return uint32_t(stoul(GetText(row, name)));
 }

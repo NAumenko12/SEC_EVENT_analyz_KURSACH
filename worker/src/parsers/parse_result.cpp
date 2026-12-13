@@ -1,6 +1,6 @@
 #include "parse_result.h"
 
-ParseResult::ParseResult(long long fileSize) : records(0), fileSize(fileSize), lastPercent(0){}
+ParseResult::ParseResult(int32_t fileSize) : records(0), fileSize(fileSize), lastPercent(0){}
 
 void ParseResult::Attach(ProgressObserver* observer){
     observers.push_back(observer);
@@ -12,7 +12,7 @@ void ParseResult::Notify(int percent){
     }
 }
 
-void ParseResult::CountRecord(long long position){
+void ParseResult::CountRecord(int32_t position){
     ++records;
     if (fileSize <= 0){
         return;
@@ -35,6 +35,6 @@ const vector<Event>& ParseResult::Events() const{
     return events;
 }
 
-long long ParseResult::Records() const{
+uint32_t ParseResult::Records() const{
     return records;
 }

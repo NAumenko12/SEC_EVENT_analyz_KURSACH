@@ -3,13 +3,15 @@
 #include <fstream>
 #include "parse_error.h"
 
-string TextLogParser::CleanIp(const string& text){
+TextLogParser::TextLogParser(size_t maxLineLength) : maxLineLength(maxLineLength){}
+
+string TextLogParser::CleanIp(const string& text) const{
     unsigned char buffer[16];
     bool isIp = inet_pton(AF_INET, text.c_str(), buffer) == 1 || inet_pton(AF_INET6, text.c_str(), buffer) == 1;
     return isIp ? text : "";
 }
 
-int TextLogParser::CleanPort(const string& text){
+int TextLogParser::CleanPort(const string& text) const{
     if (text.empty() || text.size() > 5){
         return -1;
     }
@@ -23,7 +25,7 @@ void TextLogParser::Parse(const string& path, ParseResult& result) const{
         throw ParseError("Не удалось открыть загруженный файл");
     }
     string line;
-    long long lineNumber = 0;
+    uint32_t lineNumber = 0;
     while (getline(in, line)){
         ++lineNumber;
         if (!line.empty() && line.back() == '\r'){
@@ -32,7 +34,9 @@ void TextLogParser::Parse(const string& path, ParseResult& result) const{
         if (line.empty()){
             continue;
         }
-        result.CountRecord(in.tellg());
-        ParseLine(line, lineNumber, result);
+        result.CountRecord(int32_t(in.tellg()));
+        if (line.size() <= maxLineLength){
+            ParseLine(line, lineNumber, result);
+        }
     }
 }

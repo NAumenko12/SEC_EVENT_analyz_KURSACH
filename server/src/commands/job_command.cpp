@@ -3,9 +3,9 @@
 #include "store/job_store.h"
 
 void JobCommand::Execute(ApiContext& context) const{
-    uint32_t jobId = context.PathNumber(1);
+    uint32_t jobNumber = context.PathNumber(1);
     Job job;
-    if (!JobStore(context.Db()).GetForUser(jobId, context.CurrentUser().Id(), job)){
+    if (!JobStore(context.Db()).GetForUser(jobNumber, context.CurrentUser().Id(), job)){
         throw ApiError(404, "Задание не найдено");
     }
     Run(context, job);

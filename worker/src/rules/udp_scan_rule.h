@@ -5,7 +5,7 @@ using namespace std;
 
 class UdpScanRule : public WindowRule{
 private:
-    long long replyDelay;
+    int64_t replyDelay;
 
 protected:
     vector<const Event*> Select(const vector<Event>& events) const override;

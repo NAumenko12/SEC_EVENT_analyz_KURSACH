@@ -29,7 +29,7 @@ string WriteTemp(const string& name, const string& text){
 }
 
 ParseResult ParseWith(const LogParser& parser, const string& path){
-    ParseResult result((long long)filesystem::file_size(path));
+    ParseResult result(int32_t(filesystem::file_size(path)));
     parser.Parse(path, result);
     return result;
 }
@@ -140,7 +140,7 @@ void TestRule(){
 
 void TestProgress(){
     string path = WriteTemp("sea_progress.log", FailedLines(200, 1, "10.0.0.8"));
-    ParseResult result((long long)filesystem::file_size(path));
+    ParseResult result(int32_t(filesystem::file_size(path)));
     TestObserver observer;
     result.Attach(&observer);
     SshLogParser().Parse(path, result);
@@ -148,9 +148,22 @@ void TestProgress(){
     Check(observer.LastPercent() == 90, "разбор доходит до 90 %");
 }
 
+void TestLongLines(){
+    string tail(10000, 'a');
+    string log = FailedLines(1, 1, "10.0.0.9") +
+                 "Dec  1 10:00:02 host sshd[1]: Failed password for root from 10.0.0.9 port 4000 " + tail + "\n";
+    ParseResult ssh = ParseFile(WriteTemp("sea_long_line.log", log));
+    Check(ssh.Records() == 2 && ssh.Events().size() == 1, "SSH: строка длиннее 8 КБ считается записью, но не разбирается");
+    string access = "10.0.0.9 - - [01/Dec/2026:10:00:01 +0000] \"GET /" + tail + " HTTP/1.1\" 404 5 \"-\" \"x\"\n";
+    ParseResult nginx = ParseWith(NginxLogParser(), WriteTemp("sea_long_access.log", access));
+    Check(nginx.Records() == 1 && nginx.Events().empty(), "Nginx: строка длиннее 8 КБ не разбирается");
+}
+
 void TestTime(){
-    Check(TimeText::Iso(TimeText::Seconds(2026, 12, 5, 10, 0, 1) * 1000000) == "2026-12-05T10:00:01Z", "время без долей секунды");
-    Check(TimeText::Iso(TimeText::Seconds(2026, 12, 5, 10, 0, 1) * 1000000 + 120) == "2026-12-05T10:00:01.000120Z", "время с микросекундами");
+    TimeText time;
+    Check(time.Iso(time.Seconds(2026, 12, 5, 10, 0, 1) * 1000000) == "2026-12-05T10:00:01Z", "время без долей секунды");
+    Check(time.Iso(time.Seconds(2026, 12, 5, 10, 0, 1) * 1000000 + 120) == "2026-12-05T10:00:01.000120Z", "время с микросекундами");
+    Check(time.Iso(time.Seconds(2106, 2, 8, 0, 0, 0) * 1000000) == "2106-02-08T00:00:00Z", "время после 2106 года не переполняется");
 }
 
 void TestNginxParser(){
@@ -217,8 +230,8 @@ string PcapError(const string& data){
 PcapWriter SynCapture(){
     PcapWriter writer;
     for (int i = 0; i < 53; ++i){
-        string syn = PcapWriter::Syn(i < 20 ? 1000 + i : 1000);
-        writer.Add(PcapWriter::Ipv4(PcapWriter::Address(192, 0, 2, 10), PcapWriter::Address(198, 51, 100, 20), 6, syn),
+        string syn = writer.Syn(i < 20 ? 1000 + i : 1000);
+        writer.Add(writer.Ipv4(writer.Address(192, 0, 2, 10), writer.Address(198, 51, 100, 20), 6, syn),
                    1700000000 + i / 4);
     }
     return writer;
@@ -226,21 +239,21 @@ PcapWriter SynCapture(){
 
 PcapWriter ScanCapture(int replyDelay){
     PcapWriter writer;
-    string source = PcapWriter::Address(192, 0, 2, 10);
-    string target = PcapWriter::Address(198, 51, 100, 20);
+    string source = writer.Address(192, 0, 2, 10);
+    string target = writer.Address(198, 51, 100, 20);
     for (int i = 0; i < 15; ++i){
-        writer.Add(PcapWriter::Ipv4(source, PcapWriter::Address(198, 51, 100, 20 + i), 6, PcapWriter::Syn(22)), 1700000000);
+        writer.Add(writer.Ipv4(source, writer.Address(198, 51, 100, 20 + i), 6, writer.Syn(22)), 1700000000);
     }
-    writer.Add(PcapWriter::Ipv4(source, target, 6, PcapWriter::Syn(22)), 1700000000);
+    writer.Add(writer.Ipv4(source, target, 6, writer.Syn(22)), 1700000000);
     for (int i = 0; i < 10; ++i){
-        writer.Add(PcapWriter::Ipv4(source, PcapWriter::Address(203, 0, 113, 20 + i), 1, PcapWriter::Icmp(8, 0, "")), 1700000000);
+        writer.Add(writer.Ipv4(source, writer.Address(203, 0, 113, 20 + i), 1, writer.Icmp(8, 0, "")), 1700000000);
     }
     for (int i = 0; i < 5; ++i){
-        string request = PcapWriter::Ipv4(source, target, 17, PcapWriter::Udp(1200 + i));
+        string request = writer.Ipv4(source, target, 17, writer.Udp(1200 + i));
         writer.Add(request, 1700000000);
-        writer.Add(PcapWriter::Ipv4(target, source, 1, PcapWriter::Icmp(3, 3, request)), 1700000000 + replyDelay);
+        writer.Add(writer.Ipv4(target, source, 1, writer.Icmp(3, 3, request)), 1700000000 + replyDelay);
     }
-    writer.Add(PcapWriter::Ipv4(source, target, 17, PcapWriter::Udp(1300)), 1700000000, true);
+    writer.Add(writer.Ipv4(source, target, 17, writer.Udp(1300)), 1700000000, true);
     return writer;
 }
 
@@ -261,7 +274,7 @@ void TestPcapParser(){
     PcapWriter other;
     other.AddFrame(string(12, '\0') + string("\x08\x06", 2) + string(28, '\0'), 1700000000, 0, false);
     string vlan = string(12, '\0') + string("\x81\x00\x00\x05\x08\x00", 6) +
-                  PcapWriter::Ipv4(PcapWriter::Address(10, 0, 0, 1), PcapWriter::Address(10, 0, 0, 2), 17, PcapWriter::Udp(53));
+                  other.Ipv4(other.Address(10, 0, 0, 1), other.Address(10, 0, 0, 2), 17, other.Udp(53));
     other.AddFrame(vlan, 1700000000, 250, false);
     ParseResult mixed = ParsePcap(other);
     Check(mixed.Records() == 2 && mixed.Events().size() == 1, "кадр ARP считается записью, но события не даёт");
@@ -274,10 +287,10 @@ void TestPcapErrors(){
     Check(PcapError(good.substr(0, good.size() - 1)).find("PCAP повреждён") != string::npos, "оборванный пакет: ошибка");
     Check(PcapError("not a capture").find("заголовок PCAP") != string::npos, "не PCAP: ошибка заголовка");
     PcapWriter raw(101);
-    raw.Add(PcapWriter::Ipv4(PcapWriter::Address(10, 0, 0, 1), PcapWriter::Address(10, 0, 0, 2), 17, PcapWriter::Udp(53)), 1);
+    raw.Add(raw.Ipv4(raw.Address(10, 0, 0, 1), raw.Address(10, 0, 0, 2), 17, raw.Udp(53)), 1);
     Check(PcapError(raw.Data()).find("Ethernet") != string::npos, "захват без Ethernet: ошибка");
     PcapWriter big;
-    string packet = PcapWriter::Ipv4(PcapWriter::Address(10, 0, 0, 1), PcapWriter::Address(10, 0, 0, 2), 17, PcapWriter::Udp(53));
+    string packet = raw.Ipv4(raw.Address(10, 0, 0, 1), raw.Address(10, 0, 0, 2), 17, raw.Udp(53));
     for (int i = 0; i < 50001; ++i){
         big.Add(packet, 1);
     }
@@ -412,6 +425,7 @@ int main(){
         TestNginxParser();
         TestNginxRules();
         TestTime();
+        TestLongLines();
         TestPcapParser();
         TestPcapErrors();
         TestPcapRules();

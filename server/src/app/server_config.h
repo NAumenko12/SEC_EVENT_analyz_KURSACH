@@ -11,6 +11,7 @@ private:
     string queryDirectory;
     int threads;
     int connections;
+    int uploadDailyMegabytes;
 
 public:
     ServerConfig();
@@ -20,4 +21,5 @@ public:
     const string& QueryDirectory() const;
     int Threads() const;
     int Connections() const;
+    int UploadDailyMegabytes() const;
 };

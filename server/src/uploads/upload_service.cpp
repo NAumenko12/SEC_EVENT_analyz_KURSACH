@@ -7,7 +7,8 @@
 #include "suricata_format.h"
 #include "text_log_format.h"
 
-UploadService::UploadService(const Crypto& crypto, const string& directory): crypto(crypto), directory(directory){
+UploadService::UploadService(const Crypto& crypto, const string& directory, uint32_t dailyMegabytes)
+    : crypto(crypto), directory(directory), dailyMegabytes(dailyMegabytes){
     formats["auth_log"] = make_unique<TextLogFormat>();
     formats["nginx_access"] = make_unique<TextLogFormat>();
     formats["suricata_eve"] = make_unique<SuricataFormat>();
@@ -68,10 +69,17 @@ Job UploadService::Save(DbSession& db, uint32_t userId, const string& sourceType
     upload.SetFile(crypto.RandomHex(16) + extension, file.Content().size(), crypto.Sha256(file.Content()));
     string path = (filesystem::path(directory) / upload.StoredName()).string();
     SaveFile(path, file.Content());
+    Job job;
+    bool isSaved = false;
     try{
-        return JobStore(db).Create(upload);
+        isSaved = JobStore(db).Create(upload, dailyMegabytes, job);
     } catch (...){
         filesystem::remove(path);
         throw;
     }
+    if (!isSaved){
+        filesystem::remove(path);
+        throw ApiError(429, "Дневной лимит загрузок исчерпан: не больше " + to_string(dailyMegabytes) + " МБ за сутки");
+    }
+    return job;
 }

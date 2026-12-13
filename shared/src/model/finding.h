@@ -6,7 +6,7 @@ using namespace std;
 
 class Finding{
 private:
-    uint32_t id;
+    uint32_t number;
     string title;
     string severity;
     string description;
@@ -14,15 +14,15 @@ private:
     string sourceIp;
     string firstSeen;
     string lastSeen;
-    long long relatedEvents;
+    uint32_t relatedEvents;
 
 public:
-    Finding(uint32_t id, const string& title, const string& severity, const string& description);
+    Finding(uint32_t number, const string& title, const string& severity, const string& description);
     void SetRecommendation(const string& recommendation);
     void SetSourceIp(const string& sourceIp);
     void SetPeriod(const string& firstSeen, const string& lastSeen);
-    void SetRelatedEvents(long long count);
-    uint32_t Id() const;
+    void SetRelatedEvents(uint32_t count);
+    uint32_t Number() const;
     const string& Title() const;
     const string& Severity() const;
     const string& Description() const;
@@ -30,5 +30,5 @@ public:
     const string& SourceIp() const;
     const string& FirstSeen() const;
     const string& LastSeen() const;
-    long long RelatedEvents() const;
+    uint32_t RelatedEvents() const;
 };

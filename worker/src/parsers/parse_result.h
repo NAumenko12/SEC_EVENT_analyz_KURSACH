@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <vector>
 #include "model/event.h"
 #include "progress/progress_observer.h"
@@ -9,16 +10,16 @@ class ParseResult{
 private:
     vector<Event> events;
     vector<ProgressObserver*> observers;
-    long long records;
-    long long fileSize;
+    uint32_t records;
+    int32_t fileSize;
     int lastPercent;
     void Notify(int percent);
 
 public:
-    explicit ParseResult(long long fileSize);
+    explicit ParseResult(int32_t fileSize);
     void Attach(ProgressObserver* observer);
-    void CountRecord(long long position);
+    void CountRecord(int32_t position);
     void AddEvent(const Event& event);
     const vector<Event>& Events() const;
-    long long Records() const;
+    uint32_t Records() const;
 };

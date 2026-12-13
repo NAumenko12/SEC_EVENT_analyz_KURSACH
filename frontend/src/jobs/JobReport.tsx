@@ -6,17 +6,17 @@ type Props = {
   createdJob: CreatedJob
   findings: Finding[]
   findingsError: string | null
-  loadedFindingsJobId: number | null
+  loadedFindingsJobNumber: number | null
   statusError: string | null
   exportError: string
   isExporting: boolean
-  onDownload: (jobId: number) => void
+  onDownload: (jobNumber: number) => void
   onRetryStatus: () => void
-  onShowFinding: (findingId: number) => void
+  onShowFinding: (finding: Finding) => void
 }
 
-export function JobReport({ createdJob, findings, findingsError, loadedFindingsJobId, statusError, exportError, isExporting, onDownload, onRetryStatus, onShowFinding }: Props) {
-  const completedJobId = createdJob.status === 'completed' ? createdJob.jobId : null
+export function JobReport({ createdJob, findings, findingsError, loadedFindingsJobNumber, statusError, exportError, isExporting, onDownload, onRetryStatus, onShowFinding }: Props) {
+  const completedJobNumber = createdJob.status === 'completed' ? createdJob.jobNumber : null
   const [isPreparingPdf, setIsPreparingPdf] = useState(false)
   const [pdfError, setPdfError] = useState('')
 
@@ -35,18 +35,18 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
 
   return (
     <section className="upload-section report-section">
-      <h2>Отчёт по заданию №{createdJob.jobId}</h2>
+      <h2>Отчёт по заданию №{createdJob.jobNumber}</h2>
       <p>Файл: {createdJob.filename}</p>
       {createdJob.createdAt && <p>Загружен: {new Date(createdJob.createdAt).toLocaleString('ru-RU')}</p>}
       {createdJob.finishedAt && <p>Анализ завершён: {new Date(createdJob.finishedAt).toLocaleString('ru-RU')}</p>}
       {createdJob.sha256 && <p className="report-hash">SHA-256: {createdJob.sha256}</p>}
       {createdJob.capture && <CaptureDetails summary={createdJob.capture} />}
-      {completedJobId !== null && (
+      {completedJobNumber !== null && (
         <div className="user-controls no-print">
-          <button type="button" disabled={loadedFindingsJobId !== completedJobId || isPreparingPdf} onClick={() => void handlePdfDownload()}>
+          <button type="button" disabled={loadedFindingsJobNumber !== completedJobNumber || isPreparingPdf} onClick={() => void handlePdfDownload()}>
             {isPreparingPdf ? 'Готовим PDF…' : 'Скачать PDF'}
           </button>
-          <button type="button" disabled={isExporting} onClick={() => onDownload(completedJobId)}>
+          <button type="button" disabled={isExporting} onClick={() => onDownload(completedJobNumber)}>
             {isExporting ? 'Готовим CSV…' : 'Скачать CSV'}
           </button>
         </div>
@@ -63,7 +63,7 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
           role="status"
         >
           <strong>
-            Задание №{createdJob.jobId}: {jobStatusLabels[createdJob.status]}
+            Задание №{createdJob.jobNumber}: {jobStatusLabels[createdJob.status]}
           </strong>
           <progress className="no-print" max="100" value={createdJob.progress} aria-label="Прогресс анализа" />
           <span>
@@ -87,12 +87,12 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
             Событий: {createdJob.eventsCreated}.
             Находок: {createdJob.findingsCreated}.</p>
           {findingsError && <p role="alert">{findingsError}</p>}
-          {!findingsError && loadedFindingsJobId !== completedJobId && <p>Загружаем находки…</p>}
-          {!findingsError && loadedFindingsJobId === completedJobId && findings.length === 0 && (
+          {!findingsError && loadedFindingsJobNumber !== completedJobNumber && <p>Загружаем находки…</p>}
+          {!findingsError && loadedFindingsJobNumber === completedJobNumber && findings.length === 0 && (
             <p>Подозрительная активность не обнаружена.</p>
           )}
-          {loadedFindingsJobId === completedJobId && findings.map((finding) => (
-            <article className="finding-card" key={finding.id}>
+          {loadedFindingsJobNumber === completedJobNumber && findings.map((finding) => (
+            <article className="finding-card" key={finding.number}>
               <div className="finding-heading">
                 <h3>{finding.title}</h3>
                 <span className="finding-severity">
@@ -107,7 +107,7 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
                 <div><dt>Связанных событий</dt><dd>{finding.relatedEvents}</dd></div>
               </dl>
               <p><strong>Что делать:</strong> {finding.recommendation ?? 'Проверить указанные события вручную.'}</p>
-              <button className="no-print" type="button" onClick={() => onShowFinding(finding.id)}>Связанные события</button>
+              <button className="no-print" type="button" onClick={() => onShowFinding(finding)}>Связанные события</button>
             </article>
           ))}
         </section>

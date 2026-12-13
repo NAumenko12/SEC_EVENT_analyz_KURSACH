@@ -1,14 +1,17 @@
 #pragma once
 #include <atomic>
+#include <csignal>
 
 using namespace std;
 
 class StopFlag{
 private:
-    static atomic<bool> stopped;
-    static void OnSignal(int signal);
+    atomic<bool> stopped;
+    sigset_t signals;
 
 public:
-    static void Install();
-    static bool IsSet();
+    StopFlag();
+    void Block();
+    void WaitForSignal();
+    bool IsSet() const;
 };

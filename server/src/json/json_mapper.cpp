@@ -1,6 +1,6 @@
 #include "json_mapper.h"
 
-json JsonMapper::TextOrNull(const string& text){
+json JsonMapper::TextOrNull(const string& text) const{
     if (text.empty()){
         return nullptr;
     }
@@ -8,7 +8,7 @@ json JsonMapper::TextOrNull(const string& text){
 }
 
 json JsonMapper::FromUser(const User& user) const{
-    return {{"id", user.Id()}, {"username", user.Username()}, {"email", user.Email()}, {"role", user.Role()}};
+    return {{"username", user.Username()}, {"email", user.Email()}, {"role", user.Role()}};
 }
 
 json JsonMapper::FromSourceType(const SourceType& type) const{
@@ -16,13 +16,13 @@ json JsonMapper::FromSourceType(const SourceType& type) const{
 }
 
 json JsonMapper::FromHistoryJob(const Job& job) const{
-    return {{"id", job.Id()}, {"filename", job.Filename()}, {"sourceType", job.Source()},
+    return {{"number", job.Number()}, {"filename", job.Filename()}, {"sourceType", job.Source()},
             {"status", job.Status()}, {"createdAt", job.CreatedAt()}};
 }
 
 json JsonMapper::FromJob(const Job& job) const{
     return {
-        {"id", job.Id()},
+        {"number", job.Number()},
         {"status", job.Status()},
         {"progress", job.Progress()},
         {"processedRecords", job.ProcessedRecords()},
@@ -45,7 +45,7 @@ json JsonMapper::FromCapture(const CaptureSummary& capture) const{
 
 json JsonMapper::FromFinding(const Finding& finding) const{
     return {
-        {"id", finding.Id()},
+        {"number", finding.Number()},
         {"title", finding.Title()},
         {"severity", finding.Severity()},
         {"description", finding.Description()},
@@ -59,7 +59,6 @@ json JsonMapper::FromFinding(const Finding& finding) const{
 
 json JsonMapper::FromEvent(const Event& event) const{
     return {
-        {"id", to_string(event.Id())},
         {"occurredAt", event.OccurredAt()},
         {"type", event.Type()},
         {"severity", event.Severity()},

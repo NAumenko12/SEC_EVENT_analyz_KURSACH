@@ -32,6 +32,6 @@ bool PcapFile::Next(const pcap_pkthdr*& header, const unsigned char*& bytes){
     return true;
 }
 
-long long PcapFile::Position() const{
-    return ftell(pcap_file(handle));
+int32_t PcapFile::Position() const{
+    return int32_t(ftell(pcap_file(handle)));
 }

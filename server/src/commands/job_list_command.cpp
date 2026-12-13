@@ -12,7 +12,7 @@ void JobListCommand::Execute(ApiContext& context) const{
     }
     json next = nullptr;
     if (int(jobs.size()) > pageSize){
-        next = to_string(jobs[pageSize - 1].Id());
+        next = to_string(jobs[pageSize - 1].Number());
     }
     context.Send(200, {{"items", items}, {"nextCursor", next}});
 }

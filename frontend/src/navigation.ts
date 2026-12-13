@@ -2,20 +2,20 @@ export type Tab = 'upload' | 'history' | 'report'
 
 export type Route = {
   tab: Tab
-  jobId: number | null
+  jobNumber: number | null
 }
 
 export function readRoute(): Route {
   const hash = window.location.hash
   const job = /^#\/jobs\/([1-9]\d{0,8})$/.exec(hash)
-  if (job) return { tab: 'report', jobId: Number(job[1]) }
-  if (hash === '#/history') return { tab: 'history', jobId: null }
-  return { tab: 'upload', jobId: null }
+  if (job) return { tab: 'report', jobNumber: Number(job[1]) }
+  if (hash === '#/history') return { tab: 'history', jobNumber: null }
+  return { tab: 'upload', jobNumber: null }
 }
 
-export function goTo(tab: Tab, jobId: number | null = null) {
-  if (tab === 'report' && jobId !== null) {
-    window.location.hash = '/jobs/' + jobId
+export function goTo(tab: Tab, jobNumber: number | null = null) {
+  if (tab === 'report' && jobNumber !== null) {
+    window.location.hash = '/jobs/' + jobNumber
   } else {
     window.location.hash = tab === 'history' ? '/history' : '/upload'
   }

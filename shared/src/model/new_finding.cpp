@@ -8,7 +8,7 @@ void NewFinding::SetAddresses(const string& sourceIp, const string& destinationI
     this->destinationIp = destinationIp;
 }
 
-void NewFinding::AddLine(long long lineNumber){
+void NewFinding::AddLine(uint32_t lineNumber){
     lines.push_back(lineNumber);
 }
 
@@ -28,6 +28,6 @@ const string& NewFinding::DestinationIp() const{
     return destinationIp;
 }
 
-const vector<long long>& NewFinding::Lines() const{
+const vector<uint32_t>& NewFinding::Lines() const{
     return lines;
 }

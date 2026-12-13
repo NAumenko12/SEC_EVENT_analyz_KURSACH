@@ -5,7 +5,7 @@ void DbParams::Add(const string& value){
     nulls.push_back(false);
 }
 
-void DbParams::Add(long long value){
+void DbParams::Add(uint32_t value){
     Add(to_string(value));
 }
 

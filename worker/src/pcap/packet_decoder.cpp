@@ -1,11 +1,11 @@
 #include "packet_decoder.h"
 #include <arpa/inet.h>
 
-int PacketDecoder::Number(const unsigned char* bytes){
+int PacketDecoder::Number(const unsigned char* bytes) const{
     return bytes[0] * 256 + bytes[1];
 }
 
-string PacketDecoder::Address(const unsigned char* bytes){
+string PacketDecoder::Address(const unsigned char* bytes) const{
     char text[INET_ADDRSTRLEN] = {};
     inet_ntop(AF_INET, bytes, text, sizeof(text));
     return text;

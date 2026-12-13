@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -11,7 +12,7 @@ private:
 
 public:
     void Add(const string& value);
-    void Add(long long value);
+    void Add(uint32_t value);
     void AddNull();
     void AddOptional(const string& value);
     int Count() const;

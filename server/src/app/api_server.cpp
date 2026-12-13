@@ -1,11 +1,12 @@
 #include "api_server.h"
 #include <stdexcept>
+#include "chain/audit_handler.h"
 #include "chain/auth_handler.h"
 #include "chain/command_handler.h"
 #include "chain/error_handler.h"
 #include "httplib.h"
 
-ApiServer::ApiServer(DbPool& pool, const Crypto& crypto, int threads) : server(make_unique<httplib::Server>()), pool(pool), crypto(crypto){
+ApiServer::ApiServer(DbPool& pool, const Crypto& crypto, Log& log, int threads) : server(make_unique<httplib::Server>()), pool(pool), crypto(crypto), log(log){
     server->new_task_queue = [threads]{
         return new httplib::ThreadPool(threads);
     };
@@ -21,8 +22,9 @@ ApiHandler* ApiServer::Keep(ApiHandler* handler){
 }
 
 ApiHandler* ApiServer::BuildChain(const ApiCommand& command, bool needsAuth){
-    ApiHandler* first = Keep(new ErrorHandler());
-    ApiHandler* last = first;
+    ApiHandler* first = Keep(new AuditHandler(log));
+    ApiHandler* last = Keep(new ErrorHandler(log));
+    first->SetNext(last);
     if (needsAuth){
         ApiHandler* auth = Keep(new AuthHandler(crypto));
         last->SetNext(auth);

@@ -15,6 +15,7 @@
 #include "commands/upload_command.h"
 #include "database/db_config.h"
 #include "database/query_store.h"
+#include "log/log.h"
 #include "server_config.h"
 #include "uploads/upload_service.h"
 
@@ -23,7 +24,8 @@ int ServerApplication::Run(){
     QueryStore queries(config.QueryDirectory());
     DbPool pool(DbConfig(), queries, config.Connections());
     Crypto crypto;
-    UploadService uploads(crypto, config.UploadDirectory());
+    Log log;
+    UploadService uploads(crypto, config.UploadDirectory(), config.UploadDailyMegabytes());
 
     HealthCommand health;
     RegisterCommand registration(crypto);
@@ -37,7 +39,7 @@ int ServerApplication::Run(){
     JobFindingsCommand jobFindings;
     JobEventsCommand jobEvents;
 
-    ApiServer server(pool, crypto, config.Threads());
+    ApiServer server(pool, crypto, log, config.Threads());
     server.Get("/api/health", health, false);
     server.Post("/api/auth/register", registration, false);
     server.Post("/api/auth/login", login, false);

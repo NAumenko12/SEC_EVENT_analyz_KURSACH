@@ -3,8 +3,12 @@
 Job::Job() : Job(0, "", "", ""){}
 
 Job::Job(uint32_t id, const string& filename, const string& sourceType, const string& status)
-    : id(id), filename(filename), sourceType(sourceType), status(status),
+    : id(id), number(0), filename(filename), sourceType(sourceType), status(status),
       progress(0), processedRecords(0), eventsCreated(0), findingsCreated(0){}
+
+void Job::SetNumber(uint32_t number){
+    this->number = number;
+}
 
 void Job::SetSha256(const string& sha256){
     this->sha256 = sha256;
@@ -15,12 +19,12 @@ void Job::SetTimes(const string& createdAt, const string& finishedAt){
     this->finishedAt = finishedAt;
 }
 
-void Job::SetProgress(int progress, long long processedRecords){
+void Job::SetProgress(int progress, uint32_t processedRecords){
     this->progress = progress;
     this->processedRecords = processedRecords;
 }
 
-void Job::SetCounts(long long events, long long findings){
+void Job::SetCounts(uint32_t events, uint32_t findings){
     eventsCreated = events;
     findingsCreated = findings;
 }
@@ -31,6 +35,10 @@ void Job::SetError(const string& message){
 
 uint32_t Job::Id() const{
     return id;
+}
+
+uint32_t Job::Number() const{
+    return number;
 }
 
 const string& Job::Filename() const{
@@ -65,14 +73,14 @@ int Job::Progress() const{
     return progress;
 }
 
-long long Job::ProcessedRecords() const{
+uint32_t Job::ProcessedRecords() const{
     return processedRecords;
 }
 
-long long Job::EventsCreated() const{
+uint32_t Job::EventsCreated() const{
     return eventsCreated;
 }
 
-long long Job::FindingsCreated() const{
+uint32_t Job::FindingsCreated() const{
     return findingsCreated;
 }

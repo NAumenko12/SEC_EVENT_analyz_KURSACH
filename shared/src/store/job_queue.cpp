@@ -11,7 +11,7 @@ bool JobQueue::TakeNext(QueuedJob& job){
     return true;
 }
 
-void JobQueue::SetProgress(uint32_t jobId, int progress, long long processed){
+void JobQueue::SetProgress(uint32_t jobId, int progress, uint32_t processed){
     DbParams params;
     params.Add(jobId);
     params.Add(progress);
@@ -19,7 +19,7 @@ void JobQueue::SetProgress(uint32_t jobId, int progress, long long processed){
     db.Execute("queue/set_progress", params);
 }
 
-bool JobQueue::Complete(uint32_t jobId, long long processed){
+bool JobQueue::Complete(uint32_t jobId, uint32_t processed){
     DbParams params;
     params.Add(jobId);
     params.Add(processed);

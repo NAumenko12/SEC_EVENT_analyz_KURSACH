@@ -17,7 +17,7 @@ bool SessionStore::FindUser(const string& tokenHash, User& user){
     if (result.RowCount() == 0){
         return false;
     }
-    user = UserStore::FromRow(result, 0);
+    user = UserStore(db).FromRow(result, 0);
     return true;
 }
 

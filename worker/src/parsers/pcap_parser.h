@@ -1,13 +1,15 @@
 #pragma once
 #include "log_parser.h"
 #include "pcap/packet_decoder.h"
+#include "time_text.h"
 
 using namespace std;
 
 class PcapParser : public LogParser{
 private:
+    TimeText timeText;
     PacketDecoder decoder;
-    long long maxPackets;
+    uint32_t maxPackets;
 
 public:
     PcapParser();

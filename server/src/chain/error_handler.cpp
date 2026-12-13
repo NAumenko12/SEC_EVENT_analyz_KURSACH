@@ -1,7 +1,8 @@
 #include "error_handler.h"
-#include "log/log.h"
 #include "database/db_error.h"
 #include "http/api_error.h"
+
+ErrorHandler::ErrorHandler(Log& log) : log(log){}
 
 void ErrorHandler::Handle(ApiContext& context) const{
     try{
@@ -9,10 +10,10 @@ void ErrorHandler::Handle(ApiContext& context) const{
     } catch (const ApiError& error){
         context.Send(error.Status(), {{"message", error.what()}});
     } catch (const DbError& error){
-        Log::Instance().Write("Ошибка базы данных: " + string(error.what()));
+        log.Write("Ошибка базы данных: " + string(error.what()));
         context.Send(503, {{"message", "База данных недоступна, попробуйте позже"}});
     } catch (const exception& error){
-        Log::Instance().Write("Ошибка сервера: " + string(error.what()));
+        log.Write("Ошибка сервера: " + string(error.what()));
         context.Send(500, {{"message", "Внутренняя ошибка сервера"}});
     }
 }

@@ -42,7 +42,7 @@ int main(){
     try{
         const char* directory = getenv("QUERY_DIRECTORY");
         QueryStore queries(directory == nullptr ? "database/queries" : directory);
-        Check(queries.Count() == 25, "загружено 25 файлов запросов");
+        Check(queries.Count() == 27, "загружено 27 файлов запросов");
 
         DbConfig config;
         DbPool pool(config, queries, 3);

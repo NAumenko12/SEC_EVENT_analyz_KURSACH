@@ -2,21 +2,23 @@
 #include <regex>
 #include "json.hpp"
 #include "text_log_parser.h"
+#include "time_text.h"
 
 using namespace std;
 using json = nlohmann::json;
 
 class SuricataParser : public TextLogParser{
 private:
+    TimeText timeText;
     regex time;
-    bool ReadTime(const string& text, long long& moment) const;
-    static string Text(const json& row, const string& key);
-    static int Port(const json& row, const string& key);
-    static string Protocol(const string& text);
-    static string Severity(int level);
+    bool ReadTime(const string& text, int64_t& moment) const;
+    string Text(const json& row, const string& key) const;
+    int Port(const json& row, const string& key) const;
+    string Protocol(const string& text) const;
+    string Severity(int level) const;
 
 protected:
-    void ParseLine(const string& text, long long lineNumber, ParseResult& result) const override;
+    void ParseLine(const string& text, uint32_t lineNumber, ParseResult& result) const override;
 
 public:
     SuricataParser();

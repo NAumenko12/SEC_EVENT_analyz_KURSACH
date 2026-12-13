@@ -12,5 +12,5 @@ private:
 
 public:
     JobProgress(DbSession& db, uint32_t jobId);
-    void Update(int percent, long long records) override;
+    void Update(int percent, uint32_t records) override;
 };

@@ -5,21 +5,23 @@
 ApiContext::ApiContext(const httplib::Request& request, httplib::Response& response, DbPool& pool)
     : request(request), response(response), pool(pool){}
 
-bool ApiContext::ToNumber(const string& text, uint32_t& number){
+bool ApiContext::ToNumber(const string& text, uint32_t& number) const{
     if (text.empty() || text.size() > 10){
         return false;
     }
-    long long value = 0;
+    uint32_t limit = 2147483647;
+    uint32_t value = 0;
     for (char curChar : text){
         if (curChar < '0' || curChar > '9'){
             return false;
         }
-        value = value * 10 + (curChar - '0');
+        uint32_t digit = uint32_t(curChar - '0');
+        if (value > (limit - digit) / 10){
+            return false;
+        }
+        value = value * 10 + digit;
     }
-    if (value > 2147483647){
-        return false;
-    }
-    number = uint32_t(value);
+    number = value;
     return true;
 }
 
@@ -102,9 +104,27 @@ UploadedFile ApiContext::File(const string& name) const{
 
 void ApiContext::Send(int status, const json& body){
     response.status = status;
+    response.set_header("Cache-Control", "no-store");
     response.set_content(body.dump(-1, ' ', false, json::error_handler_t::replace), "application/json; charset=utf-8");
 }
 
 void ApiContext::SendEmpty(int status){
     response.status = status;
+    response.set_header("Cache-Control", "no-store");
+}
+
+string ApiContext::Path() const{
+    return request.path;
+}
+
+int ApiContext::Status() const{
+    return response.status;
+}
+
+string ApiContext::ClientIp() const{
+    string address = Header("X-Real-IP");
+    if (address.empty()){
+        address = request.remote_addr;
+    }
+    return address.empty() ? "-" : address;
 }

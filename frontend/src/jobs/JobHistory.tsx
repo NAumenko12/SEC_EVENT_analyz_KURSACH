@@ -41,8 +41,8 @@ export function JobHistory({ token, onOpen, disabled }: Props) {
       {!!page?.items.length && (
         <ul className="job-history">
           {page.items.map((job) => (
-            <li key={job.id}>
-              <button type="button" disabled={disabled} onClick={() => onOpen(job)}>Открыть №{job.id}</button>
+            <li key={job.number}>
+              <button type="button" disabled={disabled} onClick={() => onOpen(job)}>Открыть №{job.number}</button>
               <span>{job.filename} · {jobStatusLabels[job.status] ?? job.status} · {new Date(job.createdAt).toLocaleString('ru-RU')}</span>
             </li>
           ))}

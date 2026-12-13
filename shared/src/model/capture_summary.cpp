@@ -2,7 +2,7 @@
 
 CaptureSummary::CaptureSummary() : CaptureSummary(0, 0, 0, 0){}
 
-CaptureSummary::CaptureSummary(long long packets, long long tcp, long long udp, long long truncated)
+CaptureSummary::CaptureSummary(uint32_t packets, uint32_t tcp, uint32_t udp, uint32_t truncated)
     : packets(packets), tcp(tcp), udp(udp), truncated(truncated){}
 
 void CaptureSummary::SetPeriod(const string& firstPacket, const string& lastPacket){
@@ -10,19 +10,19 @@ void CaptureSummary::SetPeriod(const string& firstPacket, const string& lastPack
     this->lastPacket = lastPacket;
 }
 
-long long CaptureSummary::Packets() const{
+uint32_t CaptureSummary::Packets() const{
     return packets;
 }
 
-long long CaptureSummary::Tcp() const{
+uint32_t CaptureSummary::Tcp() const{
     return tcp;
 }
 
-long long CaptureSummary::Udp() const{
+uint32_t CaptureSummary::Udp() const{
     return udp;
 }
 
-long long CaptureSummary::Truncated() const{
+uint32_t CaptureSummary::Truncated() const{
     return truncated;
 }
 

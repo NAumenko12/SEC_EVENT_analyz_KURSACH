@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 
 using namespace std;
@@ -16,5 +17,5 @@ public:
     explicit PcapFile(const string& path);
     ~PcapFile();
     bool Next(const pcap_pkthdr*& header, const unsigned char*& bytes);
-    long long Position() const;
+    int32_t Position() const;
 };

@@ -22,7 +22,6 @@ public:
     int RowCount() const;
     bool IsNull(int row, const string& name) const;
     string GetText(int row, const string& name) const;
-    long long GetLong(int row, const string& name) const;
     uint32_t GetUint(int row, const string& name) const;
     bool GetBool(int row, const string& name) const;
 };

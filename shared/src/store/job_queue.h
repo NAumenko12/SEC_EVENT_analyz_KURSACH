@@ -13,8 +13,8 @@ private:
 public:
     explicit JobQueue(DbSession& db);
     bool TakeNext(QueuedJob& job);
-    void SetProgress(uint32_t jobId, int progress, long long processed);
-    bool Complete(uint32_t jobId, long long processed);
+    void SetProgress(uint32_t jobId, int progress, uint32_t processed);
+    bool Complete(uint32_t jobId, uint32_t processed);
     bool Fail(uint32_t jobId, const string& message);
     int FailAbandoned();
 };

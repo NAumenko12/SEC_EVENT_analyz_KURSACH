@@ -13,6 +13,8 @@ string AuthCommand::TextField(const json& body, const string& name) const{
 
 void AuthCommand::SendSession(ApiContext& context, const User& user, int status) const{
     string token = crypto.RandomHex(32);
-    SessionStore(context.Db()).Create(user.Id(), crypto.TokenHash(token));
+    string tokenHash = crypto.TokenHash(token);
+    SessionStore(context.Db()).Create(user.Id(), tokenHash);
+    context.SetUser(user, tokenHash);
     context.Send(status, {{"token", token}, {"user", mapper.FromUser(user)}});
 }

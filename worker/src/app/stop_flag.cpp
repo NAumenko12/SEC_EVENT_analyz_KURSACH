@@ -1,17 +1,22 @@
 #include "stop_flag.h"
-#include <csignal>
+#include <pthread.h>
 
-atomic<bool> StopFlag::stopped(false);
+StopFlag::StopFlag() : stopped(false){
+    sigemptyset(&signals);
+    sigaddset(&signals, SIGINT);
+    sigaddset(&signals, SIGTERM);
+}
 
-void StopFlag::OnSignal(int){
+void StopFlag::Block(){
+    pthread_sigmask(SIG_BLOCK, &signals, nullptr);
+}
+
+void StopFlag::WaitForSignal(){
+    int received = 0;
+    sigwait(&signals, &received);
     stopped = true;
 }
 
-void StopFlag::Install(){
-    signal(SIGINT, OnSignal);
-    signal(SIGTERM, OnSignal);
-}
-
-bool StopFlag::IsSet(){
+bool StopFlag::IsSet() const{
     return stopped;
 }

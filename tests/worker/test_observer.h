@@ -10,7 +10,7 @@ private:
 
 public:
     TestObserver() : calls(0), lastPercent(0){}
-    void Update(int percent, long long) override{
+    void Update(int percent, uint32_t) override{
         ++calls;
         lastPercent = percent;
     }

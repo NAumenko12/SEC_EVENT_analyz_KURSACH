@@ -1,16 +1,12 @@
 #include "event_store.h"
-#include "json.hpp"
-
-using json = nlohmann::json;
-
-static json TextOrNull(const string& value){
+json EventStore::TextOrNull(const string& value) const{
     if (value.empty()){
         return nullptr;
     }
     return value;
 }
 
-static json PortOrNull(int port){
+json EventStore::PortOrNull(int port) const{
     if (port < 0){
         return nullptr;
     }
@@ -52,18 +48,17 @@ void EventStore::AddBatch(uint32_t jobId, const vector<Event>& events){
     }
 }
 
-vector<Event> EventStore::ListForJob(uint32_t jobId, uint32_t userId, uint32_t afterId, uint32_t findingId, int limit){
+vector<Event> EventStore::ListForJob(uint32_t jobId, uint32_t userId, uint32_t afterLine, uint32_t findingNumber, int limit){
     DbParams params;
     params.Add(jobId);
     params.Add(userId);
-    params.Add(afterId);
-    params.Add(findingId);
+    params.Add(afterLine);
+    params.Add(findingNumber);
     params.Add(limit);
     DbResult result = db.Execute("events/list_for_job", params);
     vector<Event> events;
     for (int row = 0; row < result.RowCount(); ++row){
-        Event event(result.GetLong(row, "line_number"), result.GetText(row, "type"), result.GetText(row, "occurred_at"));
-        event.SetId(result.GetUint(row, "id"));
+        Event event(result.GetUint(row, "line_number"), result.GetText(row, "type"), result.GetText(row, "occurred_at"));
         event.SetSeverity(result.GetText(row, "severity"));
         event.SetSource(result.GetText(row, "source_ip"), -1);
         event.SetDestination(result.GetText(row, "destination_ip"), -1);

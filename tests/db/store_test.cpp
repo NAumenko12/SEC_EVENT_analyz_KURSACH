@@ -38,7 +38,9 @@ string TimeOfLine(int line){
 Job CreateJob(DbSession& db, uint32_t userId, const string& source, int number){
     NewUpload upload(userId, source, "file" + to_string(number) + ".log");
     upload.SetFile("stored-" + to_string(userId) + "-" + to_string(number), 100, string(64, 'a'));
-    return JobStore(db).Create(upload);
+    Job job;
+    JobStore(db).Create(upload, 100000, job);
+    return job;
 }
 
 vector<Event> MakePackets(int count){
@@ -140,7 +142,8 @@ void TestResults(DbSession& db, const Job& job){
 
 void TestReport(DbSession& db, const Job& created, const User& alice){
     Job job;
-    Check(JobStore(db).GetForUser(created.Id(), alice.Id(), job), "владелец видит задание");
+    Check(JobStore(db).GetForUser(created.Number(), alice.Id(), job), "владелец видит задание по своему номеру");
+    Check(job.Id() == created.Id() && job.Number() == 1, "это первое задание Алисы: №1");
     Check(job.Status() == "completed" && job.Progress() == 100, "статус completed и прогресс 100");
     Check(job.EventsCreated() == 2500 && job.FindingsCreated() == 1, "счётчики: 2500 событий и 1 находка");
     Check(job.CreatedAt().size() == 20 && job.FinishedAt().size() == 20, "время в виде 2026-12-05T10:00:00Z");
@@ -150,14 +153,20 @@ void TestReport(DbSession& db, const Job& created, const User& alice){
     vector<Finding> findings = FindingStore(db).ListForJob(job.Id(), alice.Id());
     Check(findings.size() == 1 && findings[0].RelatedEvents() == 30, "находка связана с 30 событиями");
     Check(findings[0].Severity() == "high" && !findings[0].Recommendation().empty(), "важность и рекомендация берутся из правила");
+    Check(findings[0].Number() == 1, "находки нумеруются по порядку в отчёте");
     EventStore events(db);
-    Check(events.ListForJob(job.Id(), alice.Id(), 0, 0, 51).size() == 51, "страница событий: 51 строка");
-    Check(events.ListForJob(job.Id(), alice.Id(), 0, findings[0].Id(), 51).size() == 30, "фильтр по находке даёт 30 событий");
+    vector<Event> page = events.ListForJob(job.Id(), alice.Id(), 0, 0, 51);
+    Check(page.size() == 51 && page.front().LineNumber() == 1 && page.back().LineNumber() == 51, "страница событий: строки 1–51");
+    vector<Event> next = events.ListForJob(job.Id(), alice.Id(), 50, 0, 51);
+    Check(next.size() == 51 && next.front().LineNumber() == 51, "следующая страница начинается после строки 50");
+    Check(events.ListForJob(job.Id(), alice.Id(), 0, findings[0].Number(), 51).size() == 30, "фильтр по находке №1 даёт 30 событий");
+    Check(events.ListForJob(job.Id(), alice.Id(), 0, 2, 51).empty(), "находки №2 нет: событий нет");
 }
 
 void TestForeignUser(DbSession& db, const Job& job, const User& bob){
     Job found;
-    Check(!JobStore(db).GetForUser(job.Id(), bob.Id(), found), "чужое задание не найдено");
+    Check(JobStore(db).GetForUser(job.Number(), bob.Id(), found) && found.Id() != job.Id(), "по номеру 1 Боб получает своё задание, а не задание Алисы");
+    Check(!JobStore(db).GetForUser(41, bob.Id(), found), "задания с номером больше, чем у Боба, нет");
     Check(EventStore(db).ListForJob(job.Id(), bob.Id(), 0, 0, 50).empty(), "чужие события не видны");
     Check(FindingStore(db).ListForJob(job.Id(), bob.Id()).empty(), "чужие находки не видны");
 }
@@ -165,10 +174,10 @@ void TestForeignUser(DbSession& db, const Job& job, const User& bob){
 void TestHistory(DbSession& db, const User& bob){
     JobStore jobs(db);
     vector<Job> first = jobs.ListForUser(bob.Id(), 0, 15);
-    vector<Job> second = jobs.ListForUser(bob.Id(), first.back().Id(), 15);
-    vector<Job> third = jobs.ListForUser(bob.Id(), second.back().Id(), 15);
+    vector<Job> second = jobs.ListForUser(bob.Id(), first.back().Number(), 15);
+    vector<Job> third = jobs.ListForUser(bob.Id(), second.back().Number(), 15);
     Check(first.size() == 15 && second.size() == 15 && third.size() == 10, "история листается страницами 15 + 15 + 10");
-    Check(first[0].Id() > second[0].Id(), "сначала новые задания");
+    Check(first[0].Number() == 40 && third.back().Number() == 1, "сначала новые задания: от №40 до №1");
 }
 
 bool HasError(DbSession& db, const Job& job){
@@ -181,18 +190,18 @@ bool HasError(DbSession& db, const Job& job){
     return false;
 }
 
-void TestFail(DbSession& db, const User& bob, uint32_t jobId){
+void TestFail(DbSession& db, const User& bob, const Job& failed){
     JobQueue queue(db);
-    Check(queue.Fail(jobId, "Файл повреждён"), "задание переведено в failed");
-    Check(!queue.Fail(jobId, "ещё раз"), "завершённое задание не меняется повторно");
+    Check(queue.Fail(failed.Id(), "Файл повреждён"), "задание переведено в failed");
+    Check(!queue.Fail(failed.Id(), "ещё раз"), "завершённое задание не меняется повторно");
     Job job;
-    JobStore(db).GetForUser(jobId, bob.Id(), job);
+    JobStore(db).GetForUser(failed.Number(), bob.Id(), job);
     Check(job.Status() == "failed" && job.ErrorMessage() == "Файл повреждён", "текст ошибки берётся из истории");
 }
 
-long long CountFindings(DbSession& db, const Job& job, const User& alice){
+uint32_t CountFindings(DbSession& db, const Job& job, const User& alice){
     Job found;
-    JobStore(db).GetForUser(job.Id(), alice.Id(), found);
+    JobStore(db).GetForUser(job.Number(), alice.Id(), found);
     return found.FindingsCreated();
 }
 
@@ -213,6 +222,39 @@ void TestRollback(DbPool& pool, const Job& job, const User& alice){
     Check(CountFindings(db, job, alice) == 1, "незавершённая транзакция откатилась при возврате подключения");
 }
 
+void CreateMany(DbPool& pool, uint32_t userId, int from, TakenJobs& numbers){
+    DbLease db = pool.Take();
+    for (int i = from; i < from + 10; ++i){
+        numbers.Add(CreateJob(db, userId, "auth_log", 1000 + i).Number());
+    }
+}
+
+void TestParallelNumbers(DbPool& pool, const User& alice){
+    TakenJobs numbers;
+    vector<future<void>> threads;
+    for (int i = 0; i < 4; ++i){
+        threads.push_back(async(launch::async, CreateMany, ref(pool), alice.Id(), i * 10, ref(numbers)));
+    }
+    for (size_t i = 0; i < threads.size(); ++i){
+        threads[i].get();
+    }
+    Check(numbers.Unique() == 40 && numbers.Repeated() == 0, "4 потока создали 40 заданий Алисы без повтора номеров");
+    DbLease db = pool.Take();
+    Job last;
+    Check(JobStore(db).GetForUser(41, alice.Id(), last), "номера идут подряд: последний №41");
+}
+
+void TestQuota(DbSession& db, const User& bob){
+    NewUpload big(bob.Id(), "auth_log", "big.log");
+    big.SetFile("stored-quota-big", 1048576, string(64, 'a'));
+    Job job;
+    Check(!JobStore(db).Create(big, 1, job), "квота 1 МБ: 40 старых файлов + 1 МБ не помещаются");
+    Check(!JobStore(db).GetForUser(41, bob.Id(), job), "задание сверх квоты не создано");
+    NewUpload small(bob.Id(), "auth_log", "small.log");
+    small.SetFile("stored-quota-small", 100, string(64, 'a'));
+    Check(JobStore(db).Create(small, 1, job) && job.Number() == 41, "маленький файл в квоту помещается");
+}
+
 void Run(DbPool& pool){
     DbLease db = pool.Take();
     User alice;
@@ -222,10 +264,11 @@ void Run(DbPool& pool){
     Check(SourceTypeStore(db).List().size() == 4, "4 типа источников");
     Job aliceJob = CreateJob(db, alice.Id(), "pcap", 0);
     Check(aliceJob.Status() == "queued" && aliceJob.Id() > 0, "загрузка создала задание в очереди");
-    vector<uint32_t> bobJobs;
+    vector<Job> bobJobs;
     for (int i = 1; i <= 40; ++i){
-        bobJobs.push_back(CreateJob(db, bob.Id(), "auth_log", i).Id());
+        bobJobs.push_back(CreateJob(db, bob.Id(), "auth_log", i));
     }
+    Check(bobJobs.front().Number() == 1 && bobJobs.back().Number() == 40, "у Боба свои номера: с 1 по 40");
     TestQueue(pool, 41);
     TestResults(db, aliceJob);
     TestReport(db, aliceJob, alice);
@@ -235,6 +278,8 @@ void Run(DbPool& pool){
     TestFail(db, bob, bobJobs[0]);
     TestRollback(pool, aliceJob, alice);
     Check(JobQueue(db).FailAbandoned() == 39, "39 брошенных заданий переведены в failed");
+    TestQuota(db, bob);
+    TestParallelNumbers(pool, alice);
 }
 
 int main(){

@@ -11,15 +11,15 @@ private:
     string description;
     string sourceIp;
     string destinationIp;
-    vector<long long> lines;
+    vector<uint32_t> lines;
 
 public:
     NewFinding(uint32_t ruleId, const string& description);
     void SetAddresses(const string& sourceIp, const string& destinationIp);
-    void AddLine(long long lineNumber);
+    void AddLine(uint32_t lineNumber);
     uint32_t RuleId() const;
     const string& Description() const;
     const string& SourceIp() const;
     const string& DestinationIp() const;
-    const vector<long long>& Lines() const;
+    const vector<uint32_t>& Lines() const;
 };

@@ -7,11 +7,10 @@ using namespace std;
 class Log{
 private:
     mutex writeMutex;
-    Log();
     Log(const Log& other);
     Log& operator=(const Log& other);
 
 public:
-    static Log& Instance();
+    Log();
     void Write(const string& text);
 };

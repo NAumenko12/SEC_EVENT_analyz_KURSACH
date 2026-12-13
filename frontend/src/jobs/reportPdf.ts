@@ -9,7 +9,7 @@ function formatDate(value?: string | null) {
 }
 
 function buildReport(job: CreatedJob, findings: Finding[]): PdfReport {
-  const title = 'Отчёт по заданию №' + job.jobId
+  const title = 'Отчёт по заданию №' + job.jobNumber
   const content: PdfReport['content'] = [
     { text: title, style: 'title' },
     { text: 'Файл: ' + (job.filename ?? 'Нет данных') },
@@ -73,7 +73,7 @@ export async function downloadReportPdf(job: CreatedJob, findings: Finding[]) {
   const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url
-  link.download = 'report-' + job.jobId + '.pdf'
+  link.download = 'report-' + job.jobNumber + '.pdf'
   document.body.append(link)
   link.click()
   link.remove()

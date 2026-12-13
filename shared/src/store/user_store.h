@@ -13,7 +13,7 @@ private:
 
 public:
     explicit UserStore(DbSession& db);
-    static User FromRow(const DbResult& result, int row);
+    User FromRow(const DbResult& result, int row) const;
     User Create(const string& username, const string& email, const string& passwordHash);
     bool FindForLogin(const string& login, User& user);
     bool FindById(uint32_t id, User& user);

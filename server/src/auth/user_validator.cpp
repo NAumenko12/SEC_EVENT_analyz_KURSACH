@@ -1,11 +1,11 @@
 #include "user_validator.h"
 #include "http/api_error.h"
 
-bool UserValidator::IsNameChar(char curChar){
+bool UserValidator::IsNameChar(char curChar) const{
     return (curChar >= 'a' && curChar <= 'z') || (curChar >= 'A' && curChar <= 'Z') || (curChar >= '0' && curChar <= '9') || curChar == '_' || curChar == '-' || curChar == '.';
 }
 
-string UserValidator::Lower(const string& text){
+string UserValidator::Lower(const string& text) const{
     string lower = text;
     for (char& curChar : lower){
         if (curChar >= 'A' && curChar <= 'Z'){

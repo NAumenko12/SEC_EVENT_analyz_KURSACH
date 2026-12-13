@@ -39,18 +39,18 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
   const [createdJob, setCreatedJob] = useState<CreatedJob | null>(null)
   const [historyVersion, setHistoryVersion] = useState(0)
   const [reportError, setReportError] = useState('')
-  const [openedJobId, setOpenedJobId] = useState<number | null>(null)
+  const [openedJobNumber, setOpenedJobNumber] = useState<number | null>(null)
   const [isOpening, setIsOpening] = useState(false)
-  const [findingId, setFindingId] = useState<number | null>(null)
+  const [shownFinding, setShownFinding] = useState<Finding | null>(null)
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const [route, setRoute] = useState(readRoute)
   const tab = route.tab
   const [findings, setFindings] = useState<Finding[]>([])
   const [findingsError, setFindingsError] = useState<string | null>(null)
-  const [loadedFindingsJobId, setLoadedFindingsJobId] = useState<number | null>(null)
-  const completedJobId =
-    createdJob?.status === 'completed' ? createdJob.jobId : null
+  const [loadedFindingsJobNumber, setLoadedFindingsJobNumber] = useState<number | null>(null)
+  const completedJobNumber =
+    createdJob?.status === 'completed' ? createdJob.jobNumber : null
 
   const loadSourceTypes = useCallback(async () => {
     setIsLoading(true)
@@ -90,12 +90,12 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     const timer = window.setTimeout(async () => {
       try {
         const body = await apiRequest<JobResponse>(
-          `/jobs/${createdJob.jobId}`,
+          `/jobs/${createdJob.jobNumber}`,
           {},
           session.token,
         )
         if (!cancelled) {
-          setCreatedJob({ ...body, jobId: body.id })
+          setCreatedJob({ ...body, jobNumber: body.number })
         }
       } catch (requestError) {
         if (!cancelled) {
@@ -115,14 +115,14 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
   }, [createdJob, session.token, statusRetry])
 
   useEffect(() => {
-    if (completedJobId === null) return
+    if (completedJobNumber === null) return
     let cancelled = false
     void apiRequest<Finding[]>(
-      '/jobs/' + completedJobId + '/findings', {}, session.token,
+      '/jobs/' + completedJobNumber + '/findings', {}, session.token,
     ).then((items) => {
       if (!cancelled) {
         setFindings(items)
-        setLoadedFindingsJobId(completedJobId)
+        setLoadedFindingsJobNumber(completedJobNumber)
       }
     }).catch((requestError) => {
       if (!cancelled) {
@@ -131,28 +131,28 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
       }
     })
     return () => { cancelled = true }
-  }, [completedJobId, session.token])
+  }, [completedJobNumber, session.token])
 
   function clearResult() {
     setStatusError(null)
     setCreatedJob(null)
     setFindings([])
     setFindingsError(null)
-    setLoadedFindingsJobId(null)
-    setFindingId(null)
+    setLoadedFindingsJobNumber(null)
+    setShownFinding(null)
     setExportError('')
   }
 
   async function openJob(id: number) {
-    setOpenedJobId(id)
+    setOpenedJobNumber(id)
     setIsOpening(true)
     setReportError('')
     clearResult()
     try {
       const body = await apiRequest<JobResponse>('/jobs/' + id, {}, session.token)
-      if (readRoute().jobId === id) setCreatedJob({ ...body, jobId: body.id })
+      if (readRoute().jobNumber === id) setCreatedJob({ ...body, jobNumber: body.number })
     } catch (reason) {
-      if (readRoute().jobId === id) setReportError(reason instanceof Error ? reason.message : 'Не удалось открыть задание')
+      if (readRoute().jobNumber === id) setReportError(reason instanceof Error ? reason.message : 'Не удалось открыть задание')
     } finally {
       setIsOpening(false)
     }
@@ -165,11 +165,11 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
   }, [])
 
   useEffect(() => {
-    if (route.jobId === null || route.jobId === openedJobId) return
+    if (route.jobNumber === null || route.jobNumber === openedJobNumber) return
     // Номер задания из адреса страницы: отчёт загружается заново после обновления.
     // Эффект без списка зависимостей сверяет адрес и открытое задание после каждой отрисовки.
     // oxlint-disable-next-line react/set-state-in-effect
-    void openJob(route.jobId)
+    void openJob(route.jobNumber)
   })
 
   const filename = selectedFile?.name.toLowerCase() ?? ''
@@ -190,7 +190,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     }
     setIsUploading(true)
     setUploadError(null)
-    setOpenedJobId(null)
+    setOpenedJobNumber(null)
     clearResult()
 
     const formData = new FormData()
@@ -200,11 +200,12 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     try {
       const body = await apiRequest<Pick<
         CreatedJob,
-        'jobId' | 'status'
-      >>('/uploads', { method: 'POST', body: formData }, session.token)
+        'status'
+      > & { number: number }>('/uploads', { method: 'POST', body: formData }, session.token)
 
       setCreatedJob({
-        ...body,
+        jobNumber: body.number,
+        status: body.status,
         progress: 0,
         processedRecords: 0,
         eventsCreated: 0,
@@ -214,8 +215,8 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
       })
       setHistoryVersion((version) => version + 1)
       setReportError('')
-      setOpenedJobId(body.jobId)
-      goTo('report', body.jobId)
+      setOpenedJobNumber(body.number)
+      goTo('report', body.number)
     } catch (requestError) {
       setUploadError(
         requestError instanceof Error
@@ -227,11 +228,11 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     }
   }
 
-  async function downloadCsv(jobId: number) {
+  async function downloadCsv(jobNumber: number) {
     setIsExporting(true)
     setExportError('')
     try {
-      await exportEvents(jobId, session.token)
+      await exportEvents(jobNumber, session.token)
     } catch (reason) {
       setExportError(reason instanceof Error ? reason.message : 'Не удалось выгрузить события')
     } finally {
@@ -259,13 +260,13 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
         <nav className="user-controls no-print job-navigation" aria-label="Разделы">
           <button type="button" aria-pressed={tab === 'upload'} onClick={() => goTo('upload')}>Загрузка</button>
           <button type="button" aria-pressed={tab === 'history'} onClick={() => goTo('history')}>История</button>
-          <button type="button" aria-pressed={tab === 'report'} disabled={openedJobId === null} onClick={() => goTo('report', openedJobId)}>Текущее задание</button>
+          <button type="button" aria-pressed={tab === 'report'} disabled={openedJobNumber === null} onClick={() => goTo('report', openedJobNumber)}>Текущее задание</button>
         </nav>
         {tab === 'history' && (
-          <JobHistory key={historyVersion} token={session.token} onOpen={(job) => goTo('report', job.id)} disabled={isOpening || isUploading || isExporting} />
+          <JobHistory key={historyVersion} token={session.token} onOpen={(job) => goTo('report', job.number)} disabled={isOpening || isUploading || isExporting} />
         )}
-        {tab === 'report' && isOpening && <p role="status">Открываем задание №{openedJobId}…</p>}
-        {tab === 'report' && reportError && <p className="upload-message-error" role="alert">Задание №{openedJobId}: {reportError}</p>}
+        {tab === 'report' && isOpening && <p role="status">Открываем задание №{openedJobNumber}…</p>}
+        {tab === 'report' && reportError && <p className="upload-message-error" role="alert">Задание №{openedJobNumber}: {reportError}</p>}
         <UploadForm
           hidden={tab !== 'upload'}
           sourceCount={sourceTypes.length}
@@ -291,24 +292,24 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
             createdJob={createdJob}
             findings={findings}
             findingsError={findingsError}
-            loadedFindingsJobId={loadedFindingsJobId}
+            loadedFindingsJobNumber={loadedFindingsJobNumber}
             statusError={statusError}
             exportError={exportError}
             isExporting={isExporting}
-            onDownload={(id) => void downloadCsv(id)}
+            onDownload={(number) => void downloadCsv(number)}
             onRetryStatus={() => {
               setStatusError(null)
               setStatusRetry((attempt) => attempt + 1)
             }}
-            onShowFinding={(id) => {
-              setFindingId(id)
+            onShowFinding={(finding) => {
+              setShownFinding(finding)
               document.getElementById('events-panel')?.scrollIntoView({ block: 'start' })
             }}
           />
         )}
-        {tab === 'report' && completedJobId !== null && (
+        {tab === 'report' && completedJobNumber !== null && (
           <div id="events-panel" className="no-print">
-            <JobEvents key={completedJobId + ':' + findingId} jobId={completedJobId} token={session.token} findingId={findingId} clearFinding={() => setFindingId(null)} />
+            <JobEvents key={completedJobNumber + ':' + (shownFinding?.number ?? 0)} jobNumber={completedJobNumber} token={session.token} finding={shownFinding} clearFinding={() => setShownFinding(null)} />
           </div>
         )}
       </main>

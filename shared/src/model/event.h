@@ -7,9 +7,8 @@ using namespace std;
 
 class Event{
 private:
-    uint32_t id;
-    long long lineNumber;
-    long long moment;
+    uint32_t lineNumber;
+    int64_t moment;
     string type;
     string occurredAt;
     string severity;
@@ -25,9 +24,8 @@ private:
     map<string, string> details;
 
 public:
-    Event(long long lineNumber, const string& type, const string& occurredAt);
-    void SetId(uint32_t id);
-    void SetMoment(long long micros);
+    Event(uint32_t lineNumber, const string& type, const string& occurredAt);
+    void SetMoment(int64_t micros);
     void SetSeverity(const string& severity);
     void SetOutcome(const string& outcome);
     void SetSource(const string& ip, int port);
@@ -36,9 +34,8 @@ public:
     void SetUsername(const string& username);
     void SetMessage(const string& message);
     void SetDetail(const string& name, const string& value);
-    uint32_t Id() const;
-    long long LineNumber() const;
-    long long Moment() const;
+    uint32_t LineNumber() const;
+    int64_t Moment() const;
     const string& Type() const;
     const string& OccurredAt() const;
     const string& Severity() const;

@@ -14,8 +14,8 @@ private:
 
 public:
     explicit JobStore(DbSession& db);
-    Job Create(const NewUpload& upload);
-    vector<Job> ListForUser(uint32_t userId, uint32_t beforeId, int limit);
-    bool GetForUser(uint32_t jobId, uint32_t userId, Job& job);
+    bool Create(const NewUpload& upload, uint32_t dailyMegabytes, Job& job);
+    vector<Job> ListForUser(uint32_t userId, uint32_t beforeNumber, int limit);
+    bool GetForUser(uint32_t jobNumber, uint32_t userId, Job& job);
     CaptureSummary GetCapture(uint32_t jobId);
 };

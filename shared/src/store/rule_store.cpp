@@ -10,9 +10,9 @@ vector<Rule> RuleStore::ListBySource(const string& source){
     for (int row = 0; row < result.RowCount(); ++row){
         int window = 0;
         if (!result.IsNull(row, "time_window_seconds")){
-            window = int(result.GetLong(row, "time_window_seconds"));
+            window = int(result.GetUint(row, "time_window_seconds"));
         }
-        rules.push_back(Rule(result.GetUint(row, "id"), result.GetText(row, "code"), int(result.GetLong(row, "threshold_value")), window));
+        rules.push_back(Rule(result.GetUint(row, "id"), result.GetText(row, "code"), int(result.GetUint(row, "threshold_value")), window));
     }
     return rules;
 }

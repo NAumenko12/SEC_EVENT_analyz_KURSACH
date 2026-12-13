@@ -1,7 +1,4 @@
--- Схема базы данных «Анализатор событий безопасности».
--- 14 таблиц: 6 справочников и 8 таблиц с данными. Файл применяется к пустой базе.
--- Типы столбцов: INTEGER, TEXT, TIMESTAMPTZ и BOOLEAN.
-
+-- 14 таблиц: 6 справочников и 8 таблиц с данными.
 BEGIN;
 
 CREATE TABLE user_roles (
@@ -23,9 +20,9 @@ CREATE TABLE job_statuses (
 CREATE TABLE severity_levels (
     code TEXT PRIMARY KEY,
     name TEXT NOT NULL UNIQUE,
-    rank INTEGER NOT NULL UNIQUE,
+    severity_rank INTEGER NOT NULL UNIQUE,
 
-    CONSTRAINT chk_severity_levels_rank CHECK (rank BETWEEN 0 AND 4)
+    CONSTRAINT chk_severity_levels_rank CHECK (severity_rank BETWEEN 0 AND 4)
 );
 
 CREATE TABLE event_outcomes (
@@ -61,18 +58,18 @@ CREATE TABLE user_sessions (
     CONSTRAINT chk_user_sessions_token_hash CHECK (token_hash ~ '^[0-9a-f]{64}$')
 );
 
--- Задание — анализ одного загруженного файла. Сведения о файле хранятся здесь же:
--- у каждого файла ровно одно задание, повторно задание не запускается.
+
 CREATE TABLE analysis_jobs (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fk_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_job_number INTEGER NOT NULL,
     fk_source_type_code TEXT NOT NULL REFERENCES source_types(code),
     fk_status_code TEXT NOT NULL DEFAULT 'queued' REFERENCES job_statuses(code),
     original_filename TEXT NOT NULL,
     stored_filename TEXT NOT NULL UNIQUE,
     size_bytes INTEGER NOT NULL,
     sha256 TEXT NOT NULL,
-    progress INTEGER NOT NULL DEFAULT 0,
+    progress_percent INTEGER NOT NULL DEFAULT 0,
     processed_records INTEGER NOT NULL DEFAULT 0,
     error_message TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -82,11 +79,12 @@ CREATE TABLE analysis_jobs (
     CONSTRAINT chk_analysis_jobs_stored_filename CHECK (length(stored_filename) > 0),
     CONSTRAINT chk_analysis_jobs_size CHECK (size_bytes > 0),
     CONSTRAINT chk_analysis_jobs_sha256 CHECK (sha256 ~ '^[0-9a-f]{64}$'),
-    CONSTRAINT chk_analysis_jobs_progress CHECK (progress BETWEEN 0 AND 100),
-    CONSTRAINT chk_analysis_jobs_processed CHECK (processed_records >= 0)
+    CONSTRAINT chk_analysis_jobs_user_number CHECK (user_job_number > 0),
+    CONSTRAINT chk_analysis_jobs_progress CHECK (progress_percent BETWEEN 0 AND 100),
+    CONSTRAINT chk_analysis_jobs_processed CHECK (processed_records >= 0),
+    CONSTRAINT uq_analysis_jobs_user_number UNIQUE (fk_user_id, user_job_number)
 );
 
--- Журнал смены состояний. Заполняется только триггером trg_analysis_jobs_status.
 CREATE TABLE job_status_history (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fk_job_id INTEGER NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
@@ -146,22 +144,17 @@ CREATE TABLE findings (
 );
 
 CREATE TABLE finding_events (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     fk_finding_id INTEGER NOT NULL REFERENCES findings(id) ON DELETE CASCADE,
     fk_event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
 
-    CONSTRAINT uq_finding_events_pair UNIQUE (fk_finding_id, fk_event_id)
+    PRIMARY KEY (fk_finding_id, fk_event_id)
 );
 
--- Время в едином формате ISO 8601 (UTC) для ответов API.
 CREATE FUNCTION iso_time(moment TIMESTAMPTZ) RETURNS TEXT
 LANGUAGE sql IMMUTABLE AS $$
     SELECT to_char(moment AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
 $$;
 
--- При создании задания и при каждой смене состояния база сама добавляет строку в журнал.
--- Функция выполняется с правами владельца схемы (SECURITY DEFINER), поэтому программе
--- не нужно право записи в журнал и подделать его она не может.
 CREATE FUNCTION log_job_status() RETURNS TRIGGER
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
@@ -191,7 +184,7 @@ INSERT INTO job_statuses (code, name) VALUES
     ('completed', 'Завершено'),
     ('failed', 'Ошибка');
 
-INSERT INTO severity_levels (code, name, rank) VALUES
+INSERT INTO severity_levels (code, name, severity_rank) VALUES
     ('info', 'Информация', 0),
     ('low', 'Низкий', 1),
     ('medium', 'Средний', 2),
@@ -212,7 +205,7 @@ INSERT INTO event_types (code, fk_source_type_code, name, description) VALUES
     ('ids_alert', 'suricata_eve', 'Срабатывание Suricata', 'Запись типа alert из журнала Suricata'),
     ('network_packet', 'pcap', 'Сетевой пакет', 'Пакет из файла захвата трафика');
 
--- 11 правил из таблицы 1 ТЗ
+
 INSERT INTO detection_rules (fk_source_type_code, fk_severity_code, code, name, description,
                              threshold_value, time_window_seconds, recommendation) VALUES
     ('auth_log', 'high', 'SSH_BRUTE_FORCE', 'Перебор пароля',

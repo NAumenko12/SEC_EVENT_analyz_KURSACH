@@ -1,25 +1,26 @@
 #pragma once
+#include <cstdint>
 #include <string>
 
 using namespace std;
 
 class CaptureSummary{
 private:
-    long long packets;
-    long long tcp;
-    long long udp;
-    long long truncated;
+    uint32_t packets;
+    uint32_t tcp;
+    uint32_t udp;
+    uint32_t truncated;
     string firstPacket;
     string lastPacket;
 
 public:
     CaptureSummary();
-    CaptureSummary(long long packets, long long tcp, long long udp, long long truncated);
+    CaptureSummary(uint32_t packets, uint32_t tcp, uint32_t udp, uint32_t truncated);
     void SetPeriod(const string& firstPacket, const string& lastPacket);
-    long long Packets() const;
-    long long Tcp() const;
-    long long Udp() const;
-    long long Truncated() const;
+    uint32_t Packets() const;
+    uint32_t Tcp() const;
+    uint32_t Udp() const;
+    uint32_t Truncated() const;
     const string& FirstPacket() const;
     const string& LastPacket() const;
 };

@@ -1,13 +1,12 @@
 #include "nginx_log_parser.h"
-#include "time_text.h"
 
 NginxLogParser::NginxLogParser()
-    : line(R"re(^(\S+) \S+ \S+ \[(\d{2})/([A-Z][a-z]{2})/(\d{4}):(\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})\] "([^"]*)" (\d{3}) .*$)re"),
+    : TextLogParser(8192), line(R"re(^(\S+) \S+ \S+ \[(\d{2})/([A-Z][a-z]{2})/(\d{4}):(\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})\] "([^"]*)" (\d{3}) .*$)re"),
       request(R"(^([A-Z]{3,10}) (\S+) HTTP/[0-9.]+$)"){}
 
-long long NginxLogParser::ReadTime(const smatch& match) const{
-    long long seconds = TimeText::Seconds(stoi(match[4].str()), TimeText::MonthNumber(match[3].str()), stoi(match[2].str()), stoi(match[5].str()), stoi(match[6].str()), stoi(match[7].str()));
-    long long offset = stoi(match[9].str()) * 3600 + stoi(match[10].str()) * 60;
+int64_t NginxLogParser::ReadTime(const smatch& match) const{
+    int64_t seconds = timeText.Seconds(stoi(match[4].str()), timeText.MonthNumber(match[3].str()), stoi(match[2].str()), stoi(match[5].str()), stoi(match[6].str()), stoi(match[7].str()));
+    int32_t offset = stoi(match[9].str()) * 3600 + stoi(match[10].str()) * 60;
     if (match[8].str() == "+"){
         seconds -= offset;
     } else {
@@ -26,15 +25,15 @@ string NginxLogParser::CleanPath(const string& target) const{
     return path;
 }
 
-void NginxLogParser::ParseLine(const string& text, long long lineNumber, ParseResult& result) const{
+void NginxLogParser::ParseLine(const string& text, uint32_t lineNumber, ParseResult& result) const{
     smatch match;
-    if (!regex_match(text, match, line) || TimeText::MonthNumber(match[3].str()) == 0){
+    if (!regex_match(text, match, line) || timeText.MonthNumber(match[3].str()) == 0){
         return;
     }
-    long long moment = ReadTime(match);
+    int64_t moment = ReadTime(match);
     int status = stoi(match[12].str());
     string requestText = match[11].str();
-    Event event(lineNumber, "web_request", TimeText::Iso(moment));
+    Event event(lineNumber, "web_request", timeText.Iso(moment));
     event.SetMoment(moment);
     event.SetSource(CleanIp(match[1].str()), -1);
     event.SetOutcome(status < 400 ? "success" : "failure");

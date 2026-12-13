@@ -13,7 +13,7 @@ void JobEventsCommand::Run(ApiContext& context, const Job& job) const{
     }
     json next = nullptr;
     if (int(events.size()) > pageSize){
-        next = to_string(events[pageSize - 1].Id());
+        next = to_string(events[pageSize - 1].LineNumber());
     }
     context.Send(200, {{"items", items}, {"nextCursor", next}});
 }

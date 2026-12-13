@@ -4,7 +4,7 @@ import { createReportPdf, downloadReportPdf } from '../../frontend/src/jobs/repo
 
 const timestamp = '2026-11-28T12:00:00Z'
 const job = {
-  jobId: 8, status: 'completed', progress: 100,
+  jobNumber: 3, status: 'completed', progress: 100,
   processedRecords: 37, eventsCreated: 37, findingsCreated: 1, errorMessage: null,
   filename: 'учебный-захват.pcap', createdAt: timestamp, finishedAt: timestamp,
   sha256: 'a'.repeat(64),
@@ -14,7 +14,7 @@ const job = {
   },
 }
 const finding = {
-  id: 1, title: 'Возможное UDP-сканирование', severity: 'medium',
+  number: 1, title: 'Возможное UDP-сканирование', severity: 'medium',
   description: 'Получены ответы ICMP «порт недоступен».',
   sourceIp: '192.0.2.10/32', firstSeen: timestamp, lastSeen: timestamp,
   relatedEvents: 10, recommendation: 'Сверить со штатной диагностикой.',
@@ -43,7 +43,7 @@ globalThis.document = {
 }
 globalThis.window = { setTimeout(callback) { callback() } }
 await downloadReportPdf(job, [finding])
-assert.equal(anchor.download, 'report-8.pdf')
+assert.equal(anchor.download, 'report-3.pdf')
 assert.match(anchor.href, /^blob:/)
 assert.equal(clicked, true)
 assert.equal(removed, true)

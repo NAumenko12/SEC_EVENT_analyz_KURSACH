@@ -1,7 +1,7 @@
 #include "finding.h"
 
-Finding::Finding(uint32_t id, const string& title, const string& severity, const string& description)
-    : id(id), title(title), severity(severity), description(description), relatedEvents(0){}
+Finding::Finding(uint32_t number, const string& title, const string& severity, const string& description)
+    : number(number), title(title), severity(severity), description(description), relatedEvents(0){}
 
 void Finding::SetRecommendation(const string& recommendation){
     this->recommendation = recommendation;
@@ -16,12 +16,12 @@ void Finding::SetPeriod(const string& firstSeen, const string& lastSeen){
     this->lastSeen = lastSeen;
 }
 
-void Finding::SetRelatedEvents(long long count){
+void Finding::SetRelatedEvents(uint32_t count){
     relatedEvents = count;
 }
 
-uint32_t Finding::Id() const{
-    return id;
+uint32_t Finding::Number() const{
+    return number;
 }
 
 const string& Finding::Title() const{
@@ -52,6 +52,6 @@ const string& Finding::LastSeen() const{
     return lastSeen;
 }
 
-long long Finding::RelatedEvents() const{
+uint32_t Finding::RelatedEvents() const{
     return relatedEvents;
 }

@@ -13,7 +13,7 @@ export type CaptureSummary = {
 }
 
 export type CreatedJob = {
-  jobId: number
+  jobNumber: number
   status: JobStatus
   progress: number
   processedRecords: number
@@ -27,10 +27,10 @@ export type CreatedJob = {
   capture?: CaptureSummary
 }
 
-export type JobResponse = Omit<CreatedJob, 'jobId'> & { id: number }
+export type JobResponse = Omit<CreatedJob, 'jobNumber'> & { number: number }
 
 export type Finding = {
-  id: number
+  number: number
   title: string
   severity: string
   description: string
@@ -42,7 +42,7 @@ export type Finding = {
 }
 
 export type HistoryJob = {
-  id: number
+  number: number
   filename: string
   sourceType: string
   status: string
@@ -50,7 +50,6 @@ export type HistoryJob = {
 }
 
 export type JobEvent = {
-  id: string
   occurredAt: string
   type: string
   severity: string

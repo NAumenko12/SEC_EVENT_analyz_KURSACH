@@ -21,7 +21,12 @@ token = body["token"]
 def upload(source, filename, content):
     status, body, _ = api.upload(token, {"source_type": source}, [("file", filename, content)])
     assert status == 201, body
-    return body["jobId"]
+    return body["number"]
+
+
+def internal_id(number):
+    return sql(f"SELECT id FROM analysis_jobs WHERE user_job_number = {number} "
+               "AND fk_user_id = (SELECT id FROM users WHERE username = 'analyst')")
 
 
 def wait(job_id, seconds=20):
@@ -39,7 +44,7 @@ job = wait(demo_id)
 check(job["status"] == "completed", "demo-auth.log обработан", job)
 check(job["eventsCreated"] == 10 and job["findingsCreated"] == 1, "10 событий и 1 находка", job)
 check(job["processedRecords"] == 10 and job["progress"] == 100 and job["finishedAt"], "прочитано 10 записей, прогресс 100, есть время окончания")
-history = sql(f"SELECT string_agg(fk_status_code, ',' ORDER BY id) FROM job_status_history WHERE fk_job_id = {demo_id}")
+history = sql(f"SELECT string_agg(fk_status_code, ',' ORDER BY id) FROM job_status_history WHERE fk_job_id = {internal_id(demo_id)}")
 check(history == "queued,processing,completed", "история состояний: " + history)
 
 findings = api.call("GET", f"/jobs/{demo_id}/findings", token)[1]
@@ -48,7 +53,7 @@ check(finding["title"] == "Перебор пароля" and finding["severity"] 
 check(finding["relatedEvents"] == 10 and finding["sourceIp"] == "203.0.113.42", "10 связанных событий с адреса 203.0.113.42")
 check(finding["firstSeen"].endswith("-11-21T12:00:00Z") and finding["lastSeen"].endswith("-11-21T12:00:45Z"), "период находки 12:00:00–12:00:45")
 check(finding["recommendation"], "есть рекомендация «Что делать»")
-events = api.call("GET", f"/jobs/{demo_id}/events?finding={finding['id']}", token)[1]["items"]
+events = api.call("GET", f"/jobs/{demo_id}/events?finding={finding['number']}", token)[1]["items"]
 check(len(events) == 10 and events[0]["type"] == "invalid_user_login" and events[0]["recordNumber"] == 1, "связанные события открываются")
 
 fixture_id = upload("auth_log", "auth.log", (ROOT / "tests/fixtures/auth.log").read_bytes())
@@ -71,7 +76,7 @@ critical = findings["Критическое срабатывание"]
 series = findings["Серия срабатываний"]
 check(critical["severity"] == "critical" and critical["relatedEvents"] == 1, "критическое: 1 связанное событие")
 check(series["severity"] == "high" and series["relatedEvents"] == 5 and series["sourceIp"] == "192.0.2.10", "серия: 5 событий с 192.0.2.10")
-alerts = api.call("GET", f"/jobs/{suricata_id}/events?finding={critical['id']}", token)[1]["items"]
+alerts = api.call("GET", f"/jobs/{suricata_id}/events?finding={critical['number']}", token)[1]["items"]
 check(alerts[0]["message"] == "Учебное критическое срабатывание" and alerts[0]["severity"] == "critical", "событие — сигнатура с уровнем «критический»")
 check(alerts[0]["occurredAt"] == "2026-11-28T12:00:00Z", "время срабатывания в UTC: " + alerts[0]["occurredAt"])
 
@@ -85,11 +90,13 @@ with ThreadPoolExecutor(max_workers=10) as pool:
     ids = list(pool.map(lambda n: upload("auth_log", f"many{n}.log", log), range(20)))
 jobs = [wait(job_id) for job_id in ids]
 check(all(job["status"] == "completed" and job["findingsCreated"] == 1 for job in jobs), "20 заданий подряд: все завершены, у каждого 1 находка")
-taken = sql("SELECT count(*) FROM job_status_history WHERE fk_status_code = 'processing' AND fk_job_id IN (" + ",".join(map(str, ids)) + ")")
+check(sorted(ids) == list(range(6, 26)), "20 одновременных загрузок получили номера №6…№25", ids)
+internal = ",".join(internal_id(number) for number in ids)
+taken = sql("SELECT count(*) FROM job_status_history WHERE fk_status_code = 'processing' AND fk_job_id IN (" + internal + ")")
 check(taken == "20", "каждое задание взято в обработку ровно один раз")
-check(sql(f"SELECT count(*) FROM events e JOIN analysis_jobs j ON j.id = e.fk_job_id WHERE j.id IN ({','.join(map(str, ids))})") == "200", "в базе ровно 200 событий, без дублей")
+check(sql(f"SELECT count(*) FROM events e JOIN analysis_jobs j ON j.id = e.fk_job_id WHERE j.id IN ({internal})") == "200", "в базе ровно 200 событий, без дублей")
 
-sql(f"UPDATE analysis_jobs SET fk_status_code = 'processing' WHERE id = {empty_id}")
+sql(f"UPDATE analysis_jobs SET fk_status_code = 'processing' WHERE id = {internal_id(empty_id)}")
 second = subprocess.Popen([os.environ["WORKER_BINARY"]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 time.sleep(1.5)
 job = api.call("GET", f"/jobs/{empty_id}", token)[1]
@@ -110,7 +117,7 @@ titles = sorted(item["title"] for item in findings)
 check(titles == ["Веб-сканирование", "Много ошибок HTTP", "Обращение к служебным путям"], "3 находки Nginx: " + ", ".join(titles))
 check(all(item["severity"] == "medium" and item["sourceIp"] == "198.51.100.7" for item in findings), "все средние, источник 198.51.100.7")
 probe = next(item for item in findings if item["title"] == "Обращение к служебным путям")
-paths = [item["message"] for item in api.call("GET", f"/jobs/{nginx_demo}/events?finding={probe['id']}", token)[1]["items"]]
+paths = [item["message"] for item in api.call("GET", f"/jobs/{nginx_demo}/events?finding={probe['number']}", token)[1]["items"]]
 check(paths == ["GET /.env → 404", "GET /.git/config → 404", "GET /wp-admin/ → 404", "GET /phpmyadmin/ → 404", "GET /backup.zip → 404"], "связанные события — 5 служебных путей")
 check(probe["firstSeen"].endswith("-11-21T12:00:12Z"), "время в отчёте в UTC: " + probe["firstSeen"])
 
@@ -127,7 +134,7 @@ scan = by_title["Сканирование портов"]
 flood = by_title["Возможный SYN-флуд"]
 check(scan["relatedEvents"] == 20 and flood["relatedEvents"] == 33, "связано 20 и 33 пакета", findings)
 check(scan["severity"] == "high" and scan["sourceIp"] == "192.0.2.10", "сканирование: высокая, источник 192.0.2.10")
-messages = [item["message"] for item in api.call("GET", f"/jobs/{capture_id}/events?finding={scan['id']}", token)[1]["items"]]
+messages = [item["message"] for item in api.call("GET", f"/jobs/{capture_id}/events?finding={scan['number']}", token)[1]["items"]]
 check(messages == [f"TCP 192.0.2.10:53000 → 198.51.100.20:{port} [SYN]" for port in range(1000, 1020)], "связанные пакеты — порты 1000–1019")
 
 scan_id = upload("pcap", "demo-scans.pcap", pcap_scan_file())

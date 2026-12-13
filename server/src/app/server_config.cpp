@@ -9,6 +9,7 @@ ServerConfig::ServerConfig(){
     queryDirectory = env.Text("QUERY_DIRECTORY");
     threads = env.Number("API_THREADS", 64);
     connections = env.Number("API_DB_CONNECTIONS", 32);
+    uploadDailyMegabytes = env.Number("UPLOAD_DAILY_MB", 100000);
 }
 
 const string& ServerConfig::Host() const{
@@ -33,4 +34,8 @@ int ServerConfig::Threads() const{
 
 int ServerConfig::Connections() const{
     return connections;
+}
+
+int ServerConfig::UploadDailyMegabytes() const{
+    return uploadDailyMegabytes;
 }

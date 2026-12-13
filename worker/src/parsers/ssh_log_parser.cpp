@@ -1,19 +1,18 @@
 #include "ssh_log_parser.h"
-#include "time_text.h"
 
 SshLogParser::SshLogParser()
-    : header(R"(^([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\S+)\s+([^:\[\s]+)(?:\[\d+\])?:\s+(.*)$)"),
+    : TextLogParser(8192), header(R"(^([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\S+)\s+([^:\[\s]+)(?:\[\d+\])?:\s+(.*)$)"),
       failedLogin(R"(^Failed \S+ for (invalid user )?(\S+) from (\S+) port (\d+).*$)"),
       acceptedLogin(R"(^Accepted \S+ for (\S+) from (\S+) port (\d+).*$)"),
       invalidUser(R"(^Invalid user (\S*) from (\S+)(?: port (\d+))?.*$)"),
       sudoCommand(R"(^\s*(\S+) : .*COMMAND=(.*)$)"){}
 
-long long SshLogParser::ReadTime(const smatch& match) const{
-    int month = TimeText::MonthNumber(match[1].str());
-    int year = TimeText::CurrentYear();
-    long long seconds = TimeText::Seconds(year, month, stoi(match[2].str()), stoi(match[3].str()), stoi(match[4].str()), stoi(match[5].str()));
-    if (seconds > TimeText::Now() + 24 * 3600){
-        seconds = TimeText::Seconds(year - 1, month, stoi(match[2].str()), stoi(match[3].str()), stoi(match[4].str()), stoi(match[5].str()));
+int64_t SshLogParser::ReadTime(const smatch& match) const{
+    int month = timeText.MonthNumber(match[1].str());
+    int year = timeText.CurrentYear();
+    int64_t seconds = timeText.Seconds(year, month, stoi(match[2].str()), stoi(match[3].str()), stoi(match[4].str()), stoi(match[5].str()));
+    if (seconds > timeText.Now() + 24 * 3600){
+        seconds = timeText.Seconds(year - 1, month, stoi(match[2].str()), stoi(match[3].str()), stoi(match[4].str()), stoi(match[5].str()));
     }
     return seconds * 1000000;
 }
@@ -63,15 +62,15 @@ bool SshLogParser::ReadSudo(const string& text, Event& event) const{
     return true;
 }
 
-void SshLogParser::ParseLine(const string& line, long long lineNumber, ParseResult& result) const{
+void SshLogParser::ParseLine(const string& line, uint32_t lineNumber, ParseResult& result) const{
     smatch match;
-    if (!regex_match(line, match, header) || TimeText::MonthNumber(match[1].str()) == 0){
+    if (!regex_match(line, match, header) || timeText.MonthNumber(match[1].str()) == 0){
         return;
     }
-    long long moment = ReadTime(match);
+    int64_t moment = ReadTime(match);
     string process = match[7].str();
     string text = match[8].str();
-    Event event(lineNumber, "", TimeText::Iso(moment));
+    Event event(lineNumber, "", timeText.Iso(moment));
     bool isEvent = false;
     if (process == "sshd"){
         isEvent = ReadLogin(text, event);

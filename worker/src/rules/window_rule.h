@@ -7,6 +7,7 @@ using namespace std;
 
 class WindowRule : public DetectionRule{
 private:
+    bool IsEarlier(const Event* left, const Event* right) const;
     map<string, vector<const Event*>> Group(const vector<const Event*>& events) const;
     void FindBest(const vector<const Event*>& group, const Rule& settings, size_t& from, size_t& to, int& best) const;
     NewFinding MakeFinding(const vector<const Event*>& group, size_t from, size_t to, int count,

@@ -23,7 +23,7 @@ private:
     unique_ptr<DbLease> lease;
     User user;
     string tokenHash;
-    static bool ToNumber(const string& text, uint32_t& number);
+    bool ToNumber(const string& text, uint32_t& number) const;
 
 public:
     ApiContext(const httplib::Request& request, httplib::Response& response, DbPool& pool);
@@ -32,6 +32,9 @@ public:
     const User& CurrentUser() const;
     const string& TokenHash() const;
     string Method() const;
+    string Path() const;
+    int Status() const;
+    string ClientIp() const;
     string Header(const string& name) const;
     void AddHeader(const string& name, const string& value);
     uint32_t PathNumber(int index) const;

@@ -12,7 +12,7 @@ using json = nlohmann::json;
 
 class JsonMapper{
 private:
-    static json TextOrNull(const string& text);
+    json TextOrNull(const string& text) const;
 
 public:
     json FromUser(const User& user) const;

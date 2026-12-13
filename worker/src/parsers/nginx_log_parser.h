@@ -1,18 +1,20 @@
 #pragma once
 #include <regex>
 #include "text_log_parser.h"
+#include "time_text.h"
 
 using namespace std;
 
 class NginxLogParser : public TextLogParser{
 private:
+    TimeText timeText;
     regex line;
     regex request;
-    long long ReadTime(const smatch& match) const;
+    int64_t ReadTime(const smatch& match) const;
     string CleanPath(const string& target) const;
 
 protected:
-    void ParseLine(const string& text, long long lineNumber, ParseResult& result) const override;
+    void ParseLine(const string& text, uint32_t lineNumber, ParseResult& result) const override;
 
 public:
     NginxLogParser();

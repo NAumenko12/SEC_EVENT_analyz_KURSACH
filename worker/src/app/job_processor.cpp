@@ -1,6 +1,5 @@
 #include "job_processor.h"
 #include <filesystem>
-#include "log/log.h"
 #include "parsers/nginx_log_parser.h"
 #include "parsers/parse_error.h"
 #include "parsers/pcap_parser.h"
@@ -12,7 +11,7 @@
 #include "store/job_queue.h"
 #include "store/rule_store.h"
 
-JobProcessor::JobProcessor(const string& uploadDirectory) : uploadDirectory(uploadDirectory){
+JobProcessor::JobProcessor(const string& uploadDirectory, Log& log) : uploadDirectory(uploadDirectory), log(log){
     parsers["auth_log"] = make_unique<SshLogParser>();
     parsers["nginx_access"] = make_unique<NginxLogParser>();
     parsers["pcap"] = make_unique<PcapParser>();
@@ -31,7 +30,7 @@ void JobProcessor::Analyze(DbSession& db, const QueuedJob& job) const{
     const LogParser& parser = FindParser(job.Source());
     string path = (filesystem::path(uploadDirectory) / job.StoredName()).string();
     error_code error;
-    long long size = (long long)filesystem::file_size(path, error);
+    int32_t size = int32_t(filesystem::file_size(path, error));
     if (error){
         throw ParseError("Загруженный файл не найден на сервере");
     }
@@ -66,12 +65,12 @@ void JobProcessor::Process(DbSession& db, const QueuedJob& job) const{
     string name = "Задание " + to_string(job.Id());
     try{
         Analyze(db, job);
-        Log::Instance().Write(name + " завершено");
+        log.Write(name + " завершено");
     } catch (const ParseError& error){
         Fail(db, job, error.what());
-        Log::Instance().Write(name + ": ошибка разбора: " + error.what());
+        log.Write(name + ": ошибка разбора: " + error.what());
     } catch (const exception& error){
         Fail(db, job, "Не удалось обработать файл из-за внутренней ошибки");
-        Log::Instance().Write(name + ": внутренняя ошибка: " + error.what());
+        log.Write(name + ": внутренняя ошибка: " + error.what());
     }
 }

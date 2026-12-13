@@ -3,7 +3,7 @@
 NewUpload::NewUpload(uint32_t userId, const string& sourceType, const string& originalName)
     : userId(userId), sourceType(sourceType), originalName(originalName), sizeBytes(0){}
 
-void NewUpload::SetFile(const string& storedName, long long sizeBytes, const string& sha256){
+void NewUpload::SetFile(const string& storedName, uint32_t sizeBytes, const string& sha256){
     this->storedName = storedName;
     this->sizeBytes = sizeBytes;
     this->sha256 = sha256;
@@ -25,7 +25,7 @@ const string& NewUpload::StoredName() const{
     return storedName;
 }
 
-long long NewUpload::SizeBytes() const{
+uint32_t NewUpload::SizeBytes() const{
     return sizeBytes;
 }
 

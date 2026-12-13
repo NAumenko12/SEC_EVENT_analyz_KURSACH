@@ -5,8 +5,8 @@ using namespace std;
 
 class UserValidator{
 private:
-    static bool IsNameChar(char curChar);
-    static string Lower(const string& text);
+    bool IsNameChar(char curChar) const;
+    string Lower(const string& text) const;
 
 public:
     string Username(const string& username) const;

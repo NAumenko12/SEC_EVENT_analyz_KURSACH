@@ -98,7 +98,7 @@ class AnalysisTest:
         ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
         status, payload = self.request("/uploads", token, body, "multipart/form-data; boundary=" + boundary)
         assert status == expected, payload
-        return payload.get("jobId")
+        return payload.get("number")
 
     def wait_job(self, token, job_id):
         deadline = time.monotonic() + 15
@@ -142,8 +142,8 @@ class AnalysisTest:
         assert status == 200 and len(events["items"]) == 50 and events["nextCursor"], events
         status, rest = self.request(f'/jobs/{capture_id}/events?after={events["nextCursor"]}', owner)
         assert status == 200 and len(rest["items"]) == 3 and not rest["nextCursor"], rest
-        assert not ({item["id"] for item in events["items"]} & {item["id"] for item in rest["items"]})
-        status, linked = self.request(f'/jobs/{capture_id}/events?finding={scan["id"]}', owner)
+        assert [item["recordNumber"] for item in rest["items"]] == [51, 52, 53], rest
+        status, linked = self.request(f'/jobs/{capture_id}/events?finding={scan["number"]}', owner)
         assert status == 200 and len(linked["items"]) == 20, linked
 
         scan_id = self.upload(owner, "pcap", "demo-scans.pcap", pcap_scan_file())
@@ -163,10 +163,17 @@ class AnalysisTest:
         broken_job = self.wait_job(owner, broken_id)
         assert broken_job["status"] == "failed" and "PCAP" in broken_job["errorMessage"], broken_job
         status, history = self.request("/jobs", owner)
-        assert status == 200 and [job["id"] for job in history["items"]] == [broken_id, suricata_id, scan_id, capture_id, log_id]
+        assert [log_id, capture_id, scan_id, suricata_id, broken_id] == [1, 2, 3, 4, 5]
+        assert status == 200 and [job["number"] for job in history["items"]] == [5, 4, 3, 2, 1], history
         assert self.request("/jobs", other) == (200, {"items": [], "nextCursor": None})
         for suffix in ("", "/events", "/findings"):
             assert self.request(f"/jobs/{capture_id}" + suffix, other)[0] == 404
+        # К11: у каждого пользователя своя нумерация, по номеру 1 другой видит только своё задание.
+        other_id = self.upload(other, "auth_log", "other.log", log)
+        assert other_id == 1, other_id
+        assert self.wait_job(other, other_id)["filename"] == "other.log"
+        assert self.wait_job(owner, 1)["filename"] == "demo.log"
+        assert self.request("/jobs/2", other)[0] == 404
 
 
 def main():
@@ -177,7 +184,7 @@ def main():
         api_port = free_port()
         env = dict(os.environ, DATABASE_HOST=folder, DATABASE_PORT=str(pg_port), DATABASE_NAME="postgres",
                    DATABASE_USER="sea_app", DATABASE_PASSWORD="test_app_password", API_HOST="127.0.0.1",
-                   API_PORT=str(api_port), UPLOAD_DIRECTORY=str(temp / "uploads"),
+                   API_PORT=str(api_port), UPLOAD_DIRECTORY=str(temp / "uploads"), UPLOAD_DAILY_MB="100",
                    QUERY_DIRECTORY=str(ROOT / "database/queries"), API_THREADS="8",
                    API_DB_CONNECTIONS="4", WORKER_THREADS="2")
         subprocess.run(["initdb", "-D", str(db), "-U", "sea_test", "-A", "trust", "--no-locale", "-E", "UTF8"], check=True, stdout=subprocess.DEVNULL)

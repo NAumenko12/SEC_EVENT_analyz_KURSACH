@@ -20,13 +20,6 @@ SODIUM_CFLAGS := $(shell pkg-config --cflags libsodium 2>/dev/null)
 SODIUM_LIBS := $(shell pkg-config --libs libsodium 2>/dev/null)
 endif
 
-FLAGS := -I$(LIBPQ_PREFIX)/include
-LIBPQ_LIBS := -L$(LIBPQ_PREFIX)/lib -Wl,-rpath,$(LIBPQ_PREFIX)/lib -lpq
-
-SODIUM_PREFIX ?= $(shell brew --prefix libsodium 2>/dev/null)
-SODIUM_CFLAGS := -I$(SODIUM_PREFIX)/include
-SODIUM_LIBS := -L$(SODIUM_PREFIX)/lib -Wl,-rpath,$(SODIUM_PREFIX)/lib -lsodium
-
 FLAGS := -std=c++20 -Wall -Wextra -Wpedantic -O2 -Ishared/src -Ithird_party $(LIBPQ_CFLAGS) -MMD -MP
 
 DB_SOURCES := $(wildcard shared/src/database/*.cpp shared/src/config/*.cpp)
@@ -51,7 +44,7 @@ all: server worker
 
 $(BUILD_DIR)/obj/server/%.o: server/%.cpp
 	mkdir -p $(dir $@)
-	$(CXX) $(FLAGS) -Iserver/src $(SODIUM_CFLAGS) -c $< -o $@
+	$(CXX) $(FLAGS) -DCPPHTTPLIB_LISTEN_BACKLOG=128 -Iserver/src $(SODIUM_CFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/obj/worker/%.o: worker/%.cpp
 	mkdir -p $(dir $@)
@@ -88,7 +81,7 @@ run-server: server
 	$(LOAD_ENV) ./$(SERVER_TARGET)
 
 test-server: server
-	tests/server/run_server_test.sh $(SERVER_TARGET) tests/server/test_auth.py tests/server/test_jobs.py
+	tests/server/run_server_test.sh $(SERVER_TARGET) tests/server/test_auth.py tests/server/test_jobs.py tests/server/test_audit.py tests/server/test_quota.py
 
 worker: check-libpq check-libpcap $(WORKER_TARGET)
 

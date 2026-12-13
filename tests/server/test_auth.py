@@ -6,8 +6,9 @@ from api_client import ApiClient, check
 api = ApiClient(int(sys.argv[1]))
 password = "test-only-long-password"
 
-status, body, _ = api.call("GET", "/health")
+status, body, headers = api.call("GET", "/health")
 check(status == 200 and body["status"] == "ok", "GET /health отвечает ok")
+check(headers["Cache-Control"] == "no-store", "ответы API не кэшируются браузером")
 
 status, body, _ = api.call("GET", "/source-types")
 codes = [item["code"] for item in body]
@@ -17,7 +18,7 @@ check(all(item["name"] and item["description"] for item in body), "у типов
 status, body, _ = api.call("POST", "/auth/register", data={"username": "Alice", "email": "Alice@Example.test", "password": password})
 check(status == 201 and len(body["token"]) == 64, "регистрация: 201 и токен из 64 символов", body)
 check(body["user"]["username"] == "alice" and body["user"]["email"] == "alice@example.test", "имя и почта приведены к нижнему регистру")
-check(body["user"]["role"] == "user" and body["user"]["id"] > 0, "роль user и номер пользователя")
+check(body["user"]["role"] == "user" and set(body["user"]) == {"username", "email", "role"}, "роль user, внутреннего id в ответе нет", body["user"])
 first_token = body["token"]
 
 status, body, _ = api.call("POST", "/auth/register", data={"username": "alice", "email": "other@example.test", "password": password})
