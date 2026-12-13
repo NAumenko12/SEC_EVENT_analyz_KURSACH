@@ -80,6 +80,7 @@ export const eventLabels: Record<string, string> = {
   invalid_user_login: 'Неизвестный пользователь',
   successful_ssh_login: 'Успешный вход SSH',
   sudo_command: 'Команда sudo',
+  web_request: 'HTTP-запрос',
   network_packet: 'Сетевой пакет',
   ids_alert: 'Срабатывание Suricata',
 }
