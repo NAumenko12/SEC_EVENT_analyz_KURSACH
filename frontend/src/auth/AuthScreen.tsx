@@ -51,6 +51,19 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
   return (
     <main className="auth-page">
+      <aside className="auth-intro">
+        <h1>Security Event Analyzer</h1>
+        <p>Анализ журналов событий безопасности и сетевого трафика</p>
+        <table>
+          <caption>Поддерживаемые файлы</caption>
+          <tbody>
+            <tr><td>Журнал SSH</td><td>.log .txt</td></tr>
+            <tr><td>Журнал Nginx</td><td>.log .txt</td></tr>
+            <tr><td>Захват трафика</td><td>.pcap</td></tr>
+            <tr><td>Suricata EVE</td><td>.json .jsonl</td></tr>
+          </tbody>
+        </table>
+      </aside>
       <section className="auth-card">
         <div className="auth-tabs" role="tablist">
           <button

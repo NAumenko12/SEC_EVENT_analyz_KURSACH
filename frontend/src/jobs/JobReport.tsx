@@ -36,18 +36,20 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
   return (
     <section className="upload-section report-section">
       <h2>Отчёт по заданию №{createdJob.jobNumber}</h2>
-      <p>Файл: {createdJob.filename}</p>
-      {createdJob.createdAt && <p>Загружен: {new Date(createdJob.createdAt).toLocaleString('ru-RU')}</p>}
-      {createdJob.finishedAt && <p>Анализ завершён: {new Date(createdJob.finishedAt).toLocaleString('ru-RU')}</p>}
-      {createdJob.sha256 && <p className="report-hash">SHA-256: {createdJob.sha256}</p>}
+      <dl className="report-facts">
+        <div><dt>Файл</dt><dd>{createdJob.filename}</dd></div>
+        {createdJob.createdAt && <div><dt>Загружен</dt><dd>{new Date(createdJob.createdAt).toLocaleString('ru-RU')}</dd></div>}
+        {createdJob.finishedAt && <div><dt>Анализ завершён</dt><dd>{new Date(createdJob.finishedAt).toLocaleString('ru-RU')}</dd></div>}
+        {createdJob.sha256 && <div className="report-hash"><dt>SHA-256</dt><dd>{createdJob.sha256}</dd></div>}
+      </dl>
       {createdJob.capture && <CaptureDetails summary={createdJob.capture} />}
       {completedJobNumber !== null && (
         <div className="user-controls no-print">
-          <button type="button" disabled={loadedFindingsJobNumber !== completedJobNumber || isPreparingPdf} onClick={() => void handlePdfDownload()}>
-            {isPreparingPdf ? 'Готовим PDF…' : 'Скачать PDF'}
+          <button type="button" data-key="KeyP" disabled={loadedFindingsJobNumber !== completedJobNumber || isPreparingPdf} onClick={() => void handlePdfDownload()}>
+            <kbd>P</kbd> {isPreparingPdf ? 'Готовим PDF…' : 'Скачать PDF'}
           </button>
-          <button type="button" disabled={isExporting} onClick={() => onDownload(completedJobNumber)}>
-            {isExporting ? 'Готовим CSV…' : 'Скачать CSV'}
+          <button type="button" data-key="KeyC" disabled={isExporting} onClick={() => onDownload(completedJobNumber)}>
+            <kbd>C</kbd> {isExporting ? 'Готовим CSV…' : 'Скачать CSV'}
           </button>
         </div>
       )}
@@ -59,7 +61,7 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
             createdJob.status === 'failed'
               ? 'upload-message-error'
               : 'upload-message-success'
-          }`}
+          } status-${createdJob.status}`}
           role="status"
         >
           <strong>
@@ -92,7 +94,7 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
             <p>Подозрительная активность не обнаружена.</p>
           )}
           {loadedFindingsJobNumber === completedJobNumber && findings.map((finding) => (
-            <article className="finding-card" key={finding.number}>
+            <article className={'finding-card severity-' + finding.severity} key={finding.number}>
               <div className="finding-heading">
                 <h3>{finding.title}</h3>
                 <span className="finding-severity">

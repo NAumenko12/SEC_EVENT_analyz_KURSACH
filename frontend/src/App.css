@@ -1,59 +1,103 @@
+/* Оформление в духе терминала: жёлтая шапка, клавиши разделов, моноширинные подписи. */
+
 .site-header {
-  background: #fff;
-  border-bottom: 1px solid #cbd5e1;
+  background: var(--amber);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  text-transform: uppercase;
 }
 
 .header-content, .content {
-  width: min(100% - 2rem, 58rem);
+  width: min(100% - 2rem, 72rem);
   margin-inline: auto;
 }
 
 .header-content, .user-controls {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
 .header-content {
   justify-content: space-between;
-  padding-block: 0.75rem;
+  padding-block: 0.3rem;
 }
+
+.header-content strong { font-weight: 600; overflow-wrap: anywhere; }
+.site-header .user-controls { gap: 1rem; }
+.site-header button { color: #000; background: transparent; border-color: #000; padding: 0.1rem 0.6rem; }
+.site-header button:hover:not(:disabled) { background: #000; color: var(--amber); }
 
 .content {
-  padding-block: 1.5rem 3rem;
+  padding-block: 0 3rem;
 }
 
-h1 { font-size: 1.75rem; margin: 0 0 1rem; }
-h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
-h3 { font-size: 1.125rem; margin: 0; }
+.content > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
-.upload-section, .auth-card {
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: clamp(1rem, 3vw, 1.5rem);
+h1, h2, h3 { color: var(--bright); font-weight: 500; }
+h2 { font-size: 1.2rem; margin: 0 0 0.75rem; }
+h3 { font-size: 1.05rem; margin: 0; }
+p { margin: 0 0 0.5rem; }
+
+kbd {
+  font-family: var(--mono);
+  color: var(--muted);
+  margin-right: 0.3rem;
 }
 
 button, input::file-selector-button {
-  color: #17232e;
-  background: #fff;
-  border: 1px solid #8595a8;
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--amber);
+  background: var(--key);
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: 0.35rem 0.75rem;
   cursor: pointer;
 }
 
-button:hover:not(:disabled), input::file-selector-button:hover { background: #ecf2fa; }
-button:disabled, input:disabled { cursor: not-allowed; opacity: 0.65; }
+button:hover:not(:disabled), input::file-selector-button:hover { background: #333; }
+button:disabled, input:disabled { cursor: not-allowed; opacity: 0.45; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 .upload-button, .auth-submit {
-  color: #fff;
-  background: #2158a8;
-  border-color: #2158a8;
+  color: #000;
+  background: var(--amber);
+  font-weight: 600;
+  padding: 0.5rem 1.25rem;
 }
 
-.upload-button:hover:not(:disabled), .auth-submit:hover:not(:disabled) { background: #184580; }
+.upload-button:hover:not(:disabled), .auth-submit:hover:not(:disabled) { background: #ffbd3d; }
+
+/* Клавиши разделов под шапкой */
+.job-navigation {
+  gap: 2px;
+  padding: 4px;
+  margin: 0 0 1.5rem;
+  background: #161616;
+}
+
+.job-navigation button { color: var(--text); }
+.job-navigation [aria-pressed="true"], .job-navigation [aria-pressed="true"] kbd { color: #000; background: var(--amber); }
+
+/* Карточки разделов */
+.upload-section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  margin-bottom: 1.5rem;
+}
+
+.upload-section > p, .finding-results > p { color: var(--muted); }
 
 .upload-form, .auth-form {
   display: grid;
@@ -61,87 +105,201 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: 0.65; }
   justify-items: start;
 }
 
+.upload-form label, .auth-form label, .log-type legend, dt, caption, th {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .upload-form label, .auth-form label {
   display: grid;
   gap: 0.35rem;
   min-width: 0;
   width: 100%;
-  font-weight: 600;
 }
+
+.upload-form > label {
+  padding: 1rem;
+  border: 1px dashed #444;
+}
+
+input { max-width: 100%; color: var(--bright); }
+input[type="file"] { font-family: var(--mono); font-size: 0.85rem; text-transform: none; }
+input::file-selector-button { margin-right: 0.75rem; }
+
+.auth-form input {
+  font-family: var(--mono);
+  background: #0d0d0d;
+  border: 1px solid #333;
+  padding: 0.5rem 0.6rem;
+}
+
+.auth-form small { color: var(--muted); text-transform: none; letter-spacing: 0; font-family: inherit; }
 
 .log-type {
   display: flex;
-  gap: 1.25rem;
+  gap: 2px;
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  padding: 0;
+  border: 0;
 }
-.log-type legend { font-weight: 600; padding-inline: 0.25rem; }
-.upload-form .log-type label { display: flex; align-items: center; gap: 0.4rem; width: auto; font-weight: normal; }
 
-input { max-width: 100%; }
-input[type="file"] { font-weight: normal; }
-input::file-selector-button { margin-right: 0.5rem; }
+.log-type legend { margin-bottom: 0.35rem; padding: 0; }
+.upload-form .log-type label { display: flex; align-items: center; gap: 0.4rem; width: auto; padding: 0.3rem 0.75rem; background: var(--key); color: var(--text); }
+.upload-form .log-type label:has(:checked) { background: var(--amber); color: #000; }
+.log-type input { appearance: none; width: 0.6rem; height: 0.6rem; margin: 0; border: 1px solid currentColor; }
+.log-type input:checked { background: currentColor; }
 
+/* Состояние задания и сообщения */
 .upload-message, .finding-results { margin-top: 1.25rem; }
-.upload-message { display: grid; gap: 0.5rem; }
+.upload-message { display: grid; gap: 0.5rem; font-family: var(--mono); font-size: 0.85rem; }
+.upload-message strong { font-weight: 600; text-transform: uppercase; color: var(--amber); }
+.status-completed strong { color: var(--green); }
 
 .upload-message-error, .auth-error {
-  color: #991b1b;
-  background: #fff3f3;
-  padding: 0.75rem;
-  border-radius: 4px;
+  color: var(--red);
+  background: #1d0f0b;
+  border-left: 3px solid var(--red);
+  padding: 0.6rem 0.75rem;
 }
-.upload-message-error p { margin-top: 0; }
 
+.upload-message-error strong { color: var(--red); }
+
+progress {
+  width: 100%;
+  height: 0.75rem;
+  appearance: none;
+  border: 0;
+  background: #1a1a1a;
+}
+
+progress::-webkit-progress-bar { background: #1a1a1a; }
+progress::-webkit-progress-value { background: var(--amber); }
+progress::-moz-progress-bar { background: var(--amber); }
+.status-completed progress::-webkit-progress-value { background: var(--green); }
+.status-completed progress::-moz-progress-bar { background: var(--green); }
+
+/* Сведения о задании одной строкой */
+.report-facts, .finding-card dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.report-facts dd, .finding-card dd { margin: 0.15rem 0 0; font-family: var(--mono); color: var(--bright); overflow-wrap: anywhere; }
+.report-hash { grid-column: 1 / -1; }
+.report-hash dd { color: var(--blue); }
+
+.report-section .user-controls { gap: 2px; }
+
+/* Находки: цвет полосы слева по критичности */
 .finding-card {
-  border-top: 1px solid #cbd5e1;
-  padding-block: 1rem;
+  --level: var(--muted);
+  background: #0d0d0d;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--level);
+  padding: 0.9rem 1rem;
+  margin-top: 0.75rem;
   overflow-wrap: anywhere;
 }
 
 .finding-heading, .auth-tabs {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
   align-items: center;
+  margin-bottom: 0.4rem;
 }
 
-.finding-severity { background: #edf2fa; padding: 0.2rem 0.5rem; }
-.finding-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
-.finding-card dt { font-weight: 600; }
-.finding-card dd { margin: 0.25rem 0 0; }
+.finding-severity {
+  order: -1;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: #000;
+  background: var(--level);
+  padding: 0.05rem 0.4rem;
+}
 
+.finding-card > p:last-of-type { color: var(--amber); }
+.finding-card dl { margin-top: 0.75rem; }
+
+.severity-critical { --level: #ff3b5c; color: #ff3b5c; }
+.severity-high { --level: var(--red); color: var(--red); }
+.severity-medium { --level: var(--amber); color: var(--amber); }
+.severity-low { --level: var(--blue); color: var(--blue); }
+.severity-info { --level: var(--muted); color: var(--muted); }
+.finding-card[class*="severity-"] { color: var(--text); }
+
+/* Вход и регистрация */
 .auth-page {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   min-height: 100vh;
-  place-items: center;
-  padding: 1rem;
+  align-content: center;
+  gap: 2rem;
+  width: min(100% - 2rem, 60rem);
+  margin-inline: auto;
+  padding-block: 1rem;
 }
 
-.auth-card { width: min(100%, 28rem); }
-.auth-tabs { margin-bottom: 1rem; }
-.auth-tabs .auth-tab-active { background: #e8f0ff; border-color: #2158a8; }
-.auth-form input { border: 1px solid #8595a8; border-radius: 4px; padding: 0.5rem; }
-.auth-form small { color: #475569; font-weight: normal; }
-button:focus-visible, input:focus-visible { outline: 3px solid #2158a8; outline-offset: 2px; }
+.auth-page:has(> p) { display: grid; place-items: center; }
 
-.job-navigation { margin-bottom: 1rem; }
-.report-hash { overflow-wrap: anywhere; }
-.job-navigation [aria-pressed="true"] { background: #e8f0ff; border-color: #2158a8; }
-.job-history { list-style: none; padding: 0; }
-.job-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid #cbd5e1; overflow-wrap: anywhere; }
+.auth-intro h1 {
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000;
+  background: var(--amber);
+  padding: 0.3rem 0.6rem;
+  margin: 0 0 1rem;
+}
+
+.auth-intro > p { color: var(--muted); }
+.auth-intro table { margin-top: 1.5rem; font-family: var(--mono); }
+.auth-intro caption { text-align: left; padding-bottom: 0.4rem; }
+.auth-intro td:first-child { color: var(--bright); }
+.auth-intro td:last-child { color: var(--blue); text-align: right; }
+
+.auth-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.auth-tabs { gap: 2px; margin-bottom: 1.25rem; }
+.auth-tabs button { color: var(--text); }
+.auth-tabs .auth-tab-active { color: #000; background: var(--amber); }
+.auth-submit { width: 100%; }
+
+/* Таблицы событий и истории */
 #events-panel { margin-top: 1rem; }
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #cbd5e1; vertical-align: top; overflow-wrap: anywhere; }
-th { background: #f0f4fa; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #1e1e1e; vertical-align: top; overflow-wrap: anywhere; }
+th { border-bottom-color: #333; font-weight: 400; }
+td:nth-child(-n + 2) { font-family: var(--mono); white-space: nowrap; }
+td:nth-child(5), td:nth-child(6) { font-family: var(--mono); color: var(--blue); }
+.job-history td:last-child { text-align: right; }
+.job-history td:nth-child(n + 3) { color: var(--muted); }
+.job-history td:nth-child(2) { color: var(--bright); }
+.job-history td { vertical-align: middle; }
+.job-history td.status-completed { color: var(--green); }
+.job-history td.status-processing, .job-history td.status-queued { color: var(--amber); }
+.job-history td.status-failed, .job-history td.status-cancelled { color: var(--red); }
+
+.upload-section > .user-controls, .upload-section > button { margin-block: 0.75rem; }
 
 @media print {
   .no-print, .site-header { display: none !important; }
-  .content { width: 100%; padding: 0; }
-  .report-section { border: 0; padding: 0; }
-  .finding-card { break-inside: avoid; }
   :root { color: #000; background: #fff; }
+  .content { width: 100%; padding: 0; }
+  .upload-section, .finding-card { background: #fff; border-color: #999; }
+  h1, h2, h3, dd { color: #000; }
+  .finding-card { break-inside: avoid; }
 }

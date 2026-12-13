@@ -172,6 +172,23 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     void openJob(route.jobNumber)
   })
 
+  useEffect(() => {
+    // Горячие клавиши: F1–F3 переключают разделы, P и C скачивают отчёт.
+    // Кнопка с атрибутом data-key нажимается так же, как мышью.
+    const press = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return
+      const button = document.querySelector<HTMLButtonElement>('[data-key="' + event.code + '"]')
+      if (button === null) return
+      event.preventDefault()
+      button.click()
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [])
+
+  let place = tab === 'upload' ? 'Загрузка' : 'История'
+  if (tab === 'report') place = 'Задание №' + (openedJobNumber ?? '') + (createdJob ? ' · ' + createdJob.filename : '')
+
   const filename = selectedFile?.name.toLowerCase() ?? ''
   const isTextLog = /\.(log|txt)$/.test(filename)
   let sourceType: string = logType
@@ -244,7 +261,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     <div className="app-shell">
       <header className="site-header">
         <div className="header-content">
-          <strong>Security Event Analyzer</strong>
+          <strong>SEA · {place}</strong>
           <div className="user-controls">
             <span>{session.user.username}</span>
             <button type="button" onClick={() => {
@@ -258,9 +275,9 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
       <main className="content">
         <h1 className="no-print">Анализ событий безопасности</h1>
         <nav className="user-controls no-print job-navigation" aria-label="Разделы">
-          <button type="button" aria-pressed={tab === 'upload'} onClick={() => goTo('upload')}>Загрузка</button>
-          <button type="button" aria-pressed={tab === 'history'} onClick={() => goTo('history')}>История</button>
-          <button type="button" aria-pressed={tab === 'report'} disabled={openedJobNumber === null} onClick={() => goTo('report', openedJobNumber)}>Текущее задание</button>
+          <button type="button" data-key="F1" aria-pressed={tab === 'upload'} onClick={() => goTo('upload')}><kbd>F1</kbd> Загрузка</button>
+          <button type="button" data-key="F2" aria-pressed={tab === 'history'} onClick={() => goTo('history')}><kbd>F2</kbd> История</button>
+          <button type="button" data-key="F3" aria-pressed={tab === 'report'} disabled={openedJobNumber === null} onClick={() => goTo('report', openedJobNumber)}><kbd>F3</kbd> Текущее задание</button>
         </nav>
         {tab === 'history' && (
           <JobHistory key={historyVersion} token={session.token} onOpen={(job) => goTo('report', job.number)} disabled={isOpening || isUploading || isExporting} />

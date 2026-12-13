@@ -45,7 +45,7 @@ export function JobEvents({ jobNumber, token, finding, clearFinding }: Props) {
                   <td>{event.recordNumber || '—'}</td>
                   <td>{new Date(event.occurredAt).toLocaleString('ru-RU')}</td>
                   <td>{eventLabels[event.type] ?? event.type}</td>
-                  <td>{severityLabels[event.severity] ?? event.severity}</td>
+                  <td className={'severity-' + event.severity}>{severityLabels[event.severity] ?? event.severity}</td>
                   <td>{event.sourceIp || '—'}</td>
                   <td>{event.destinationIp || '—'}</td>
                   <td>{event.message || '—'}</td>
