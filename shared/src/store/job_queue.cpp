@@ -3,12 +3,23 @@
 JobQueue::JobQueue(DbSession& db) : db(db){}
 
 bool JobQueue::TakeNext(QueuedJob& job){
-    DbResult result = db.Execute("queue/take_next", DbParams());
-    if (result.RowCount() == 0){
-        return false;
+    db.Begin();
+    try{
+        DbResult result = db.Execute("queue/take_next", DbParams());
+        if (result.RowCount() == 0){
+            db.Commit();
+            return false;
+        }
+        job = QueuedJob(result.GetUint(0, "id"), result.GetText(0, "source_type"), result.GetText(0, "stored_filename"));
+        DbParams params;
+        params.Add(job.Id());
+        db.Execute("queue/start", params);
+        db.Commit();
+        return true;
+    } catch (...){
+        db.Rollback();
+        throw;
     }
-    job = QueuedJob(result.GetUint(0, "id"), result.GetText(0, "source_type"), result.GetText(0, "stored_filename"));
-    return true;
 }
 
 void JobQueue::SetProgress(uint32_t jobId, int progress, uint32_t processed){

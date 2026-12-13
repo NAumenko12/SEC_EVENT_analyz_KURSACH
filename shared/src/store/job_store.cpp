@@ -2,30 +2,50 @@
 
 JobStore::JobStore(DbSession& db) : db(db){}
 
+bool JobStore::FitsQuota(const NewUpload& upload, uint32_t dailyMegabytes){
+    DbParams params;
+    params.Add(upload.UserId());
+    DbResult result = db.Execute("jobs/used_today", params);
+    uint64_t used = 0;
+    if (!result.IsNull(0, "used")){
+        used = stoull(result.GetText(0, "used"));
+    }
+    uint64_t limit = uint64_t(dailyMegabytes) * 1024 * 1024;
+    return used + upload.SizeBytes() <= limit;
+}
+
+uint32_t JobStore::NextNumber(uint32_t userId){
+    DbParams params;
+    params.Add(userId);
+    DbResult result = db.Execute("jobs/last_number", params);
+    if (result.IsNull(0, "last_number")){
+        return 1;
+    }
+    return result.GetUint(0, "last_number") + 1;
+}
+
 bool JobStore::Create(const NewUpload& upload, uint32_t dailyMegabytes, Job& job){
     DbParams user;
     user.Add(upload.UserId());
-    DbParams quota;
-    quota.Add(upload.UserId());
-    quota.Add(upload.SizeBytes());
-    quota.Add(dailyMegabytes);
-    DbParams params;
-    params.Add(upload.UserId());
-    params.Add(upload.Source());
-    params.Add(upload.OriginalName());
-    params.Add(upload.StoredName());
-    params.Add(upload.SizeBytes());
-    params.Add(upload.Sha256());
     db.Begin();
     try{
         db.Execute("jobs/lock_user", user);
-        if (!db.Execute("jobs/fits_quota", quota).GetBool(0, "fits")){
+        if (!FitsQuota(upload, dailyMegabytes)){
             db.Rollback();
             return false;
         }
+        uint32_t number = NextNumber(upload.UserId());
+        DbParams params;
+        params.Add(upload.UserId());
+        params.Add(number);
+        params.Add(upload.Source());
+        params.Add(upload.OriginalName());
+        params.Add(upload.StoredName());
+        params.Add(upload.SizeBytes());
+        params.Add(upload.Sha256());
         DbResult result = db.Execute("jobs/create", params);
         job = Job(result.GetUint(0, "id"), upload.OriginalName(), upload.Source(), result.GetText(0, "status"));
-        job.SetNumber(result.GetUint(0, "user_job_number"));
+        job.SetNumber(number);
         job.SetSha256(upload.Sha256());
         job.SetTimes(result.GetText(0, "created_at"), "");
         db.Commit();
@@ -65,16 +85,38 @@ bool JobStore::GetForUser(uint32_t jobNumber, uint32_t userId, Job& job){
     job.SetSha256(result.GetText(0, "sha256"));
     job.SetTimes(result.GetText(0, "created_at"), result.GetText(0, "finished_at"));
     job.SetProgress(int(result.GetUint(0, "progress_percent")), result.GetUint(0, "processed_records"));
-    job.SetCounts(result.GetUint(0, "events_created"), result.GetUint(0, "findings_created"));
+    job.SetCounts(Count("jobs/count_events", job.Id()), Count("jobs/count_findings", job.Id()));
     job.SetError(result.GetText(0, "error_message"));
     return true;
+}
+
+uint32_t JobStore::Count(const string& query, uint32_t jobId){
+    DbParams params;
+    params.Add(jobId);
+    return db.Execute(query, params).GetUint(0, "total");
 }
 
 CaptureSummary JobStore::GetCapture(uint32_t jobId){
     DbParams params;
     params.Add(jobId);
+    DbResult counts = db.Execute("jobs/capture_counts", params);
+    uint32_t tcp = 0;
+    uint32_t udp = 0;
+    uint32_t truncated = 0;
+    for (int row = 0; row < counts.RowCount(); ++row){
+        uint32_t total = counts.GetUint(row, "total");
+        string protocol = counts.GetText(row, "protocol");
+        if (protocol == "tcp"){
+            tcp += total;
+        } else if (protocol == "udp"){
+            udp += total;
+        }
+        if (counts.GetBool(row, "capture_truncated")){
+            truncated += total;
+        }
+    }
     DbResult result = db.Execute("jobs/capture", params);
-    CaptureSummary summary(result.GetUint(0, "packets"), result.GetUint(0, "tcp"), result.GetUint(0, "udp"), result.GetUint(0, "truncated"));
+    CaptureSummary summary(result.GetUint(0, "packets"), tcp, udp, truncated);
     summary.SetPeriod(result.GetText(0, "first_packet"), result.GetText(0, "last_packet"));
     return summary;
 }

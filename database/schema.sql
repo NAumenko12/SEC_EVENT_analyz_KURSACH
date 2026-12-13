@@ -193,8 +193,7 @@ INSERT INTO severity_levels (code, name, severity_rank) VALUES
 
 INSERT INTO event_outcomes (code, name) VALUES
     ('success', 'Успешно'),
-    ('failure', 'Неуспешно'),
-    ('unknown', 'Неизвестно');
+    ('failure', 'Неуспешно');
 
 INSERT INTO event_types (code, fk_source_type_code, name, description) VALUES
     ('failed_ssh_login', 'auth_log', 'Неудачный вход по SSH', 'Неверный пароль или ключ при входе по SSH'),

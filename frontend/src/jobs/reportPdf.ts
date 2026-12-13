@@ -43,7 +43,7 @@ function buildReport(job: CreatedJob, findings: Finding[]): PdfReport {
   for (const finding of findings) {
     content.push({ text: finding.title, style: 'finding' })
     content.push({ text: 'Критичность: ' + (severityLabels[finding.severity] ?? finding.severity) })
-    content.push({ text: finding.description })
+    content.push({ text: finding.description.replaceAll('→', '->') })
     content.push({ text: 'Источник: ' + (finding.sourceIp?.replace(/\/32$/, '') ?? 'Не указан') })
     content.push({ text: 'Период: ' + formatDate(finding.firstSeen) + ' - ' + formatDate(finding.lastSeen) })
     content.push({ text: 'Связанных событий: ' + finding.relatedEvents })

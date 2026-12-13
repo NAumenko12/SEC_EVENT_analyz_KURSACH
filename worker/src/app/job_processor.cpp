@@ -45,7 +45,7 @@ void JobProcessor::Analyze(DbSession& db, const QueuedJob& job) const{
 
 void JobProcessor::Save(DbSession& db, const QueuedJob& job, const ParseResult& result, const vector<NewFinding>& findings) const{
     db.Begin();
-    EventStore(db).AddBatch(job.Id(), result.Events());
+    EventStore(db).AddAll(job.Id(), result.Events());
     FindingStore findingStore(db);
     for (size_t i = 0; i < findings.size(); ++i){
         findingStore.Add(job.Id(), findings[i]);

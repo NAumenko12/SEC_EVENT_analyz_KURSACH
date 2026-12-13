@@ -131,7 +131,7 @@ NewFinding MakeFinding(uint32_t ruleId, int lines){
 
 void TestResults(DbSession& db, const Job& job){
     JobQueue queue(db);
-    EventStore(db).AddBatch(job.Id(), MakePackets(2500));
+    EventStore(db).AddAll(job.Id(), MakePackets(2500));
     queue.SetProgress(job.Id(), 50, 1250);
     db.Begin();
     uint32_t findingId = FindingStore(db).Add(job.Id(), MakeFinding(FindRule(db, "pcap", "PORT_SCAN"), 30));
@@ -183,7 +183,7 @@ void TestHistory(DbSession& db, const User& bob){
 bool HasError(DbSession& db, const Job& job){
     vector<Event> events = MakePackets(1);
     try{
-        EventStore(db).AddBatch(job.Id(), events);
+        EventStore(db).AddAll(job.Id(), events);
     } catch (const DbError& error){
         return error.IsDuplicate();
     }

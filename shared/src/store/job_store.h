@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <string>
 #include <vector>
 #include "database/db_session.h"
 #include "model/capture_summary.h"
@@ -11,6 +12,9 @@ using namespace std;
 class JobStore{
 private:
     DbSession& db;
+    bool FitsQuota(const NewUpload& upload, uint32_t dailyMegabytes);
+    uint32_t NextNumber(uint32_t userId);
+    uint32_t Count(const string& query, uint32_t jobId);
 
 public:
     explicit JobStore(DbSession& db);
