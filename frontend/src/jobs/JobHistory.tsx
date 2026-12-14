@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api/client'
+import { Icon } from '../Icon'
 import { jobStatusLabels, type HistoryJob, type Page } from './types'
 
 type Props = {
@@ -34,7 +35,7 @@ export function JobHistory({ token, onOpen, disabled }: Props) {
   return (
     <section className="upload-section">
       <h2>История загрузок</h2>
-      <button type="button" onClick={() => load(null)}>Обновить историю</button>
+      <button type="button" onClick={() => load(null)}><Icon name="refresh" /> Обновить историю</button>
       {error && <p role="alert">{error}</p>}
       {!page && !error && <p role="status">Загружаем историю…</p>}
       {page?.items.length === 0 && <p>Загрузок пока нет.</p>}

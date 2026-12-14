@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { jobStatusLabels, severityLabels, type CreatedJob, type Finding } from './types'
 import { CaptureDetails } from './CaptureDetails'
+import { Icon } from '../Icon'
 
 type Props = {
   createdJob: CreatedJob
@@ -44,12 +45,12 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
       </dl>
       {createdJob.capture && <CaptureDetails summary={createdJob.capture} />}
       {completedJobNumber !== null && (
-        <div className="user-controls no-print">
-          <button type="button" data-key="KeyP" disabled={loadedFindingsJobNumber !== completedJobNumber || isPreparingPdf} onClick={() => void handlePdfDownload()}>
-            <kbd>P</kbd> {isPreparingPdf ? 'Готовим PDF…' : 'Скачать PDF'}
+        <div className="user-controls command-bar no-print">
+          <button type="button" data-key="KeyP" title="Клавиша P" disabled={loadedFindingsJobNumber !== completedJobNumber || isPreparingPdf} onClick={() => void handlePdfDownload()}>
+            <Icon name="download" /> {isPreparingPdf ? 'Готовим PDF…' : 'Скачать PDF'}
           </button>
-          <button type="button" data-key="KeyC" disabled={isExporting} onClick={() => onDownload(completedJobNumber)}>
-            <kbd>C</kbd> {isExporting ? 'Готовим CSV…' : 'Скачать CSV'}
+          <button type="button" data-key="KeyC" title="Клавиша C" disabled={isExporting} onClick={() => onDownload(completedJobNumber)}>
+            <Icon name="download" /> {isExporting ? 'Готовим CSV…' : 'Скачать CSV'}
           </button>
         </div>
       )}
@@ -109,7 +110,7 @@ export function JobReport({ createdJob, findings, findingsError, loadedFindingsJ
                 <div><dt>Связанных событий</dt><dd>{finding.relatedEvents}</dd></div>
               </dl>
               <p><strong>Что делать:</strong> {finding.recommendation ?? 'Проверить указанные события вручную.'}</p>
-              <button className="no-print" type="button" onClick={() => onShowFinding(finding)}>Связанные события</button>
+              <button className="no-print" type="button" onClick={() => onShowFinding(finding)}><Icon name="history" /> Связанные события</button>
             </article>
           ))}
         </section>

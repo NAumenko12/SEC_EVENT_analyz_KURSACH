@@ -11,6 +11,7 @@ import { JobReport } from './jobs/JobReport'
 import { UploadForm } from './jobs/UploadForm'
 import type { LogType } from './jobs/UploadForm'
 import { clearRoute, goTo, readRoute } from './navigation'
+import { Icon } from './Icon'
 import type { CreatedJob, Finding, JobResponse } from './jobs/types'
 import './App.css'
 
@@ -45,6 +46,7 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const [route, setRoute] = useState(readRoute)
+  const [isNavOpen, setIsNavOpen] = useState(() => localStorage.getItem('sea_nav_closed') !== '1')
   const tab = route.tab
   const [findings, setFindings] = useState<Finding[]>([])
   const [findingsError, setFindingsError] = useState<string | null>(null)
@@ -261,75 +263,84 @@ function AnalyzerApp({ session, onLogout }: AnalyzerAppProps) {
     <div className="app-shell">
       <header className="site-header">
         <div className="header-content">
-          <strong>SEA · {place}</strong>
+          <div>
+            <strong>Security Event Analyzer</strong>
+            <span className="header-place">{place}</span>
+          </div>
           <div className="user-controls">
             <span>{session.user.username}</span>
             <button type="button" onClick={() => {
               void apiRequest<void>('/auth/logout', { method: 'POST' }, session.token)
                 .catch(() => undefined)
                 .finally(onLogout)
-            }}>Выйти</button>
+            }}><Icon name="signout" /> Выйти</button>
           </div>
         </div>
       </header>
-      <main className="content">
-        <h1 className="no-print">Анализ событий безопасности</h1>
-        <nav className="user-controls no-print job-navigation" aria-label="Разделы">
-          <button type="button" data-key="F1" aria-pressed={tab === 'upload'} onClick={() => goTo('upload')}><kbd>F1</kbd> Загрузка</button>
-          <button type="button" data-key="F2" aria-pressed={tab === 'history'} onClick={() => goTo('history')}><kbd>F2</kbd> История</button>
-          <button type="button" data-key="F3" aria-pressed={tab === 'report'} disabled={openedJobNumber === null} onClick={() => goTo('report', openedJobNumber)}><kbd>F3</kbd> Текущее задание</button>
+      <div className={isNavOpen ? 'workspace' : 'workspace nav-closed'}>
+        <nav className="side-nav no-print" aria-label="Разделы">
+          <button type="button" className="nav-toggle" aria-expanded={isNavOpen} title={isNavOpen ? 'Свернуть меню' : 'Развернуть меню'} onClick={() => {
+            localStorage.setItem('sea_nav_closed', isNavOpen ? '1' : '')
+            setIsNavOpen(!isNavOpen)
+          }}><Icon name="menu" /><span>Свернуть меню</span></button>
+          <button type="button" data-key="F1" title="Загрузка" aria-pressed={tab === 'upload'} onClick={() => goTo('upload')}><Icon name="upload" /><span>Загрузка</span></button>
+          <button type="button" data-key="F2" title="История" aria-pressed={tab === 'history'} onClick={() => goTo('history')}><Icon name="history" /><span>История</span></button>
+          <button type="button" data-key="F3" title="Текущее задание" aria-pressed={tab === 'report'} disabled={openedJobNumber === null} onClick={() => goTo('report', openedJobNumber)}><Icon name="report" /><span>Текущее задание</span></button>
         </nav>
-        {tab === 'history' && (
-          <JobHistory key={historyVersion} token={session.token} onOpen={(job) => goTo('report', job.number)} disabled={isOpening || isUploading || isExporting} />
-        )}
-        {tab === 'report' && isOpening && <p role="status">Открываем задание №{openedJobNumber}…</p>}
-        {tab === 'report' && reportError && <p className="upload-message-error" role="alert">Задание №{openedJobNumber}: {reportError}</p>}
-        <UploadForm
-          hidden={tab !== 'upload'}
-          sourceCount={sourceTypes.length}
-          isLoading={isLoading}
-          error={error}
-          canSubmit={canAnalyze && selectedFile !== null}
-          isUploading={isUploading}
-          isBusy={isOpening || isExporting}
-          uploadError={uploadError}
-          isTextLog={isTextLog}
-          logType={logType}
-          onLogType={setLogType}
-          onFile={(file, message) => {
-            setSelectedFile(file)
-            setUploadError(message)
-          }}
-          onRetry={() => void loadSourceTypes()}
-          onUpload={(event) => void handleUpload(event)}
-        />
-
-        {tab === 'report' && createdJob && (
-          <JobReport
-            createdJob={createdJob}
-            findings={findings}
-            findingsError={findingsError}
-            loadedFindingsJobNumber={loadedFindingsJobNumber}
-            statusError={statusError}
-            exportError={exportError}
-            isExporting={isExporting}
-            onDownload={(number) => void downloadCsv(number)}
-            onRetryStatus={() => {
-              setStatusError(null)
-              setStatusRetry((attempt) => attempt + 1)
+        <main className="content">
+          <h1 className="no-print">Анализ событий безопасности</h1>
+          {tab === 'history' && (
+            <JobHistory key={historyVersion} token={session.token} onOpen={(job) => goTo('report', job.number)} disabled={isOpening || isUploading || isExporting} />
+          )}
+          {tab === 'report' && isOpening && <p role="status">Открываем задание №{openedJobNumber}…</p>}
+          {tab === 'report' && reportError && <p className="upload-message-error" role="alert">Задание №{openedJobNumber}: {reportError}</p>}
+          <UploadForm
+            hidden={tab !== 'upload'}
+            sourceCount={sourceTypes.length}
+            isLoading={isLoading}
+            error={error}
+            canSubmit={canAnalyze && selectedFile !== null}
+            isUploading={isUploading}
+            isBusy={isOpening || isExporting}
+            uploadError={uploadError}
+            isTextLog={isTextLog}
+            logType={logType}
+            onLogType={setLogType}
+            onFile={(file, message) => {
+              setSelectedFile(file)
+              setUploadError(message)
             }}
-            onShowFinding={(finding) => {
-              setShownFinding(finding)
-              document.getElementById('events-panel')?.scrollIntoView({ block: 'start' })
-            }}
+            onRetry={() => void loadSourceTypes()}
+            onUpload={(event) => void handleUpload(event)}
           />
-        )}
-        {tab === 'report' && completedJobNumber !== null && (
-          <div id="events-panel" className="no-print">
-            <JobEvents key={completedJobNumber + ':' + (shownFinding?.number ?? 0)} jobNumber={completedJobNumber} token={session.token} finding={shownFinding} clearFinding={() => setShownFinding(null)} />
-          </div>
-        )}
-      </main>
+
+          {tab === 'report' && createdJob && (
+            <JobReport
+              createdJob={createdJob}
+              findings={findings}
+              findingsError={findingsError}
+              loadedFindingsJobNumber={loadedFindingsJobNumber}
+              statusError={statusError}
+              exportError={exportError}
+              isExporting={isExporting}
+              onDownload={(number) => void downloadCsv(number)}
+              onRetryStatus={() => {
+                setStatusError(null)
+                setStatusRetry((attempt) => attempt + 1)
+              }}
+              onShowFinding={(finding) => {
+                setShownFinding(finding)
+                document.getElementById('events-panel')?.scrollIntoView({ block: 'start' })
+              }}
+            />
+          )}
+          {tab === 'report' && completedJobNumber !== null && (
+            <div id="events-panel" className="no-print">
+              <JobEvents key={completedJobNumber + ':' + (shownFinding?.number ?? 0)} jobNumber={completedJobNumber} token={session.token} finding={shownFinding} clearFinding={() => setShownFinding(null)} />
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   )
 }
