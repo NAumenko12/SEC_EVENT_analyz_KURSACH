@@ -60,7 +60,7 @@ bool EventStore::FindFindingId(uint32_t jobId, uint32_t userId, uint32_t finding
     if (int(findingNumber) > result.RowCount()){
         return false;
     }
-    findingId = result.GetUint(int(findingNumber) - 1, "id");
+    findingId = result.GetUint(int(findingNumber) - 1, "id_finding");
     return true;
 }
 

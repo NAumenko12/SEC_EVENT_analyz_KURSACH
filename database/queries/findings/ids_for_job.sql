@@ -1,7 +1,7 @@
-SELECT f.id
+SELECT f.id_finding
 FROM findings f
-JOIN analysis_jobs j ON j.id = f.fk_job_id
-JOIN detection_rules r ON r.id = f.fk_rule_id
-JOIN severity_levels s ON s.code = r.fk_severity_code
-WHERE f.fk_job_id = $1 AND j.fk_user_id = $2
-ORDER BY s.severity_rank DESC, f.id;
+JOIN analysis_jobs j ON j.id_job = f.fk_id_job
+JOIN detection_rules r ON r.id_rule = f.fk_id_rule
+JOIN severity_levels s ON s.id_severity = r.fk_id_severity
+WHERE f.fk_id_job = $1 AND j.fk_id_user = $2
+ORDER BY s.severity_rank DESC, f.id_finding;

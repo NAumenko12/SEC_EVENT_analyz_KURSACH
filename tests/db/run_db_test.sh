@@ -10,8 +10,9 @@ psql -X -q -v ON_ERROR_STOP=1 -h "$TEMP" -p 55434 -U sea_test -d postgres -f "$R
 psql -X -q -h "$TEMP" -p 55434 -U sea_test -d postgres -v app_user=sea_app -v app_password=test_app_password \
     -f "$ROOT/database/roles.sql" >/dev/null
 
+cd "$ROOT"
 for BINARY in "$@"; do
-    echo "== $BINARY"
+    echo "== $(basename "$BINARY")"
     DATABASE_HOST="$TEMP" DATABASE_PORT=55434 DATABASE_NAME=postgres DATABASE_USER=sea_app DATABASE_PASSWORD=test_app_password \
-    QUERY_DIRECTORY="$ROOT/database/queries" "$ROOT/$BINARY"
+    QUERY_DIRECTORY="$ROOT/database/queries" "$BINARY"
 done

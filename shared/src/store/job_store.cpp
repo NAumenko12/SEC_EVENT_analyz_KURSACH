@@ -44,7 +44,7 @@ bool JobStore::Create(const NewUpload& upload, uint32_t dailyMegabytes, Job& job
         params.Add(upload.SizeBytes());
         params.Add(upload.Sha256());
         DbResult result = db.Execute("jobs/create", params);
-        job = Job(result.GetUint(0, "id"), upload.OriginalName(), upload.Source(), result.GetText(0, "status"));
+        job = Job(result.GetUint(0, "id_job"), upload.OriginalName(), upload.Source(), result.GetText(0, "status"));
         job.SetNumber(number);
         job.SetSha256(upload.Sha256());
         job.SetTimes(result.GetText(0, "created_at"), "");
@@ -80,7 +80,7 @@ bool JobStore::GetForUser(uint32_t jobNumber, uint32_t userId, Job& job){
     if (result.RowCount() == 0){
         return false;
     }
-    job = Job(result.GetUint(0, "id"), result.GetText(0, "filename"), result.GetText(0, "source_type"), result.GetText(0, "status"));
+    job = Job(result.GetUint(0, "id_job"), result.GetText(0, "filename"), result.GetText(0, "source_type"), result.GetText(0, "status"));
     job.SetNumber(result.GetUint(0, "user_job_number"));
     job.SetSha256(result.GetText(0, "sha256"));
     job.SetTimes(result.GetText(0, "created_at"), result.GetText(0, "finished_at"));

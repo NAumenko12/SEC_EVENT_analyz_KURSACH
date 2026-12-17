@@ -27,13 +27,13 @@ Security Event Analyzer — учебная mini-SIEM для анализа за�
 
 Нужны компилятор C++20, Make, Node.js/npm и PostgreSQL. Программа использует libpq, libsodium и libpcap, а cpp-httplib и nlohmann/json лежат в [third_party](third_party). Установка библиотек:
 
-- macOS: `brew install libpq libsodium` (libpcap уже есть в системе);
-- Ubuntu: `sudo apt install g++ make pkg-config libpq-dev libsodium-dev libpcap-dev`.
+- macOS: `brew install postgresql@16 libsodium pkg-config` и `brew link --force postgresql@16`, чтобы `pg_config` был доступен (libpcap уже есть в системе);
+- Ubuntu: `sudo apt install g++ make pkg-config postgresql libpq-dev libsodium-dev libpcap-dev`.
 
 Все настройки — адреса, порты, каталоги и пароли — программа берёт только из переменных окружения, в коде значений по умолчанию нет. Если переменная не задана, программа не запускается и пишет, какой именно не хватает.
 
 1. Скопируйте [.env.example](.env.example) в `.env` и замените оба пароля. Файл `.env` в git не попадает.
-2. Запустите PostgreSQL: `docker-compose up -d` (берёт настройки из `.env`).
+2. Запустите PostgreSQL (macOS: `brew services start postgresql@16`, Ubuntu: `sudo systemctl start postgresql`) и создайте в нём базу `DATABASE_NAME` и администратора `POSTGRES_ADMIN_USER` с паролем из `.env`.
 3. Один раз создайте схему и роль программы: `make db-init`. Схему создаёт администратор `POSTGRES_ADMIN_USER`, а программа подключается под ролью `DATABASE_USER` из [database/roles.sql](database/roles.sql): она читает и записывает данные, но не может менять схему, правила и справочники. Запросы программы лежат в [database/queries](database/queries).
 4. Соберите сервер и worker командой `make`.
 5. Запустите `make run-server`, во втором терминале — `make run-worker`, в третьем — `make run-frontend` (перед первым запуском `cd frontend && npm install`). Эти команды сами читают `.env`.
@@ -44,12 +44,16 @@ Security Event Analyzer — учебная mini-SIEM для анализа за�
 Пример настроек nginx лежит в [deploy/nginx.conf](deploy/nginx.conf). В нём HTTPS, раздача собранного сайта, передача `/api/` серверной части и ограничение попыток входа и регистрации: не больше 10 в минуту с одного адреса (сразу допускается ещё 5). На лишние попытки nginx отвечает «Слишком много попыток входа».
 
 1. Замените в файле `analyzer.example.ru` на свой домен и пути к сертификатам.
-2. Соберите сайт командой `cd frontend && npm run build` и скопируйте содержимое `frontend/dist` в `/var/www/security-event-analyzer`.
+2. Соберите сайт командой `make frontend` и скопируйте содержимое `frontend/dist` в `/var/www/security-event-analyzer`.
 3. Настройки положите в файл `/etc/security-event-analyzer/env` с правами `600` (владелец — root) и подключите его к службам systemd строкой `EnvironmentFile=`. Оставьте `API_HOST=127.0.0.1`, чтобы порт API был доступен только nginx: иначе ограничение попыток входа можно обойти, обратившись к серверу напрямую.
 4. Серверную часть и worker запускайте под одним отдельным пользователем ОС. Каталог загрузок программа создаёт с правами `700`, а файлы — с правами `600`, поэтому их может прочитать только этот пользователь.
 
 ## Примеры и тесты
 
 - [Учебный SSH-журнал](examples/demo-auth.log), [учебный журнал Nginx](examples/demo-nginx.log), [учебный журнал Suricata](examples/demo-eve.jsonl) и учебные захваты [demo-ports-syn.pcap](examples/demo-ports-syn.pcap) (53 пакета SYN) и [demo-host-icmp-udp.pcap](examples/demo-host-icmp-udp.pcap) (37 пакетов, один обрезан) не содержат реальных пользовательских данных.
-- Учебный PCAP можно создать командой `python3 tests/integration/test_analysis.py --demo-pcap demo-scans.pcap`.
-- `make test-db` проверяет работу с базой, пул подключений и хранилища, `make test-server` — все адреса API на временной PostgreSQL, `make test-worker` — разбор файлов, правила и обработку заданий вместе с сервером, `make test-integration` — сервер и worker вместе на демо-файлах всех четырёх типов, `make test-frontend` — экспорт PDF и CSV.
+- Все тесты написаны на C++, каждый тест — отдельная небольшая программа в [tests](tests). Запуск всех: `make test`. Тестам с базой временный PostgreSQL создаёт скрипт [run_db_test.sh](tests/db/run_db_test.sh) (нужны `initdb`, `pg_ctl` и `psql`) и удаляет его после прогона.
+- `make test-db` — пул подключений, хранилища, запреты для роли программы; `make test-server` — проверка входных данных, Argon2id, форматы файлов и команды API через ту же цепочку обработчиков, что и в сервере (без HTTP); `make test-worker` — парсеры и правила четырёх форматов и обработка заданий с записью в базу; `make test-frontend` — экспорт PDF и CSV.
+
+## Сборка
+
+У каждой части свой короткий Makefile: [server](server/Makefile), [worker](worker/Makefile), [tests](tests/Makefile), [frontend](frontend/Makefile), [database](database/Makefile). Программа собирается одной командой компилятора из всех своих файлов и общего кода из `shared/src`; пути к libpq и libsodium берутся у `pg_config` и `pkg-config`. Общий [Makefile](Makefile) в корне только вызывает их: `make`, `make run-server`, `make test` и т. д. Каждую часть можно собрать и отдельно: `make -C server`.

@@ -10,7 +10,7 @@ bool JobQueue::TakeNext(QueuedJob& job){
             db.Commit();
             return false;
         }
-        job = QueuedJob(result.GetUint(0, "id"), result.GetText(0, "source_type"), result.GetText(0, "stored_filename"));
+        job = QueuedJob(result.GetUint(0, "id_job"), result.GetText(0, "source_type"), result.GetText(0, "stored_filename"));
         DbParams params;
         params.Add(job.Id());
         db.Execute("queue/start", params);

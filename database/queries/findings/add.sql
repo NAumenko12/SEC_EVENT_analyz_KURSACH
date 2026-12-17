@@ -1,3 +1,3 @@
-INSERT INTO findings (fk_rule_id, fk_job_id, source_ip, destination_ip, description)
+INSERT INTO findings (fk_id_rule, fk_id_job, source_ip, destination_ip, description)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id;
+RETURNING id_finding;

@@ -1,4 +1,5 @@
-SELECT count(*) AS packets, iso_time(min(occurred_at)) AS first_packet,
-       iso_time(max(occurred_at)) AS last_packet
-FROM events
-WHERE fk_job_id = $1 AND fk_event_type_code = 'network_packet';
+SELECT count(*) AS packets, iso_time(min(e.occurred_at)) AS first_packet,
+       iso_time(max(e.occurred_at)) AS last_packet
+FROM events e
+JOIN event_types t ON t.id_event_type = e.fk_id_event_type
+WHERE e.fk_id_job = $1 AND t.code = 'network_packet';

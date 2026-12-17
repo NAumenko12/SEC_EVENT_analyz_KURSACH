@@ -1,6 +1,8 @@
-SELECT user_job_number, original_filename AS filename, fk_source_type_code AS source_type,
-       fk_status_code AS status, iso_time(created_at) AS created_at
-FROM analysis_jobs
-WHERE fk_user_id = $1 AND ($2::integer = 0 OR user_job_number < $2::integer)
-ORDER BY user_job_number DESC
+SELECT j.user_job_number, j.original_filename AS filename, t.code AS source_type,
+       s.code AS status, iso_time(j.created_at) AS created_at
+FROM analysis_jobs j
+JOIN source_types t ON t.id_source_type = j.fk_id_source_type
+JOIN job_statuses s ON s.id_status = j.fk_id_status
+WHERE j.fk_id_user = $1 AND ($2::integer = 0 OR j.user_job_number < $2::integer)
+ORDER BY j.user_job_number DESC
 LIMIT $3;

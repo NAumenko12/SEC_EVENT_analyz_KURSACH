@@ -16,7 +16,7 @@ uint32_t FindingStore::Add(uint32_t jobId, const NewFinding& finding){
     params.AddOptional(finding.SourceIp());
     params.AddOptional(finding.DestinationIp());
     params.Add(finding.Description());
-    uint32_t findingId = db.Execute("findings/add", params).GetUint(0, "id");
+    uint32_t findingId = db.Execute("findings/add", params).GetUint(0, "id_finding");
     DbParams links;
     links.Add(findingId);
     links.Add(jobId);

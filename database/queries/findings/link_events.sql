@@ -1,4 +1,4 @@
-INSERT INTO finding_events (fk_finding_id, fk_event_id)
-SELECT $1, id
+INSERT INTO finding_events (fk_id_finding, fk_id_event)
+SELECT $1, id_event
 FROM events
-WHERE fk_job_id = $2 AND source_line_number = ANY($3::integer[]);
+WHERE fk_id_job = $2 AND source_line_number = ANY($3::integer[]);

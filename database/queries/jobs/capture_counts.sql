@@ -1,4 +1,5 @@
-SELECT protocol, capture_truncated, count(*) AS total
-FROM events
-WHERE fk_job_id = $1 AND fk_event_type_code = 'network_packet'
-GROUP BY protocol, capture_truncated;
+SELECT e.protocol, e.capture_truncated, count(*) AS total
+FROM events e
+JOIN event_types t ON t.id_event_type = e.fk_id_event_type
+WHERE e.fk_id_job = $1 AND t.code = 'network_packet'
+GROUP BY e.protocol, e.capture_truncated;

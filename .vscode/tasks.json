@@ -35,7 +35,7 @@
     {
       "label": "Run all tests",
       "type": "shell",
-      "command": "make test-db test-server test-worker test-integration",
+      "command": "make test",
       "options": {
         "cwd": "${workspaceFolder}"
       },

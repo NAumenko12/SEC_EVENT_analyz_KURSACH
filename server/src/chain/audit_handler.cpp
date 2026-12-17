@@ -22,6 +22,5 @@ void AuditHandler::Handle(ApiContext& context) const{
         return;
     }
     string user = context.CurrentUser().Username().empty() ? "-" : context.CurrentUser().Username();
-    log.Write("ДЕЙСТВИЕ " + Now() + " | " + context.ClientIp() + " | " + user + " | " +
-              context.Method() + " " + context.Path() + " | " + to_string(context.Status()));
+    log.Write("ДЕЙСТВИЕ " + Now() + " | " + context.ClientIp() + " | " + user + " | " + context.Method() + " " + context.Path() + " | " + to_string(context.Status()));
 }

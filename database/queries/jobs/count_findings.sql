@@ -1,3 +1,3 @@
 SELECT count(*) AS total
 FROM findings
-WHERE fk_job_id = $1;
+WHERE fk_id_job = $1;

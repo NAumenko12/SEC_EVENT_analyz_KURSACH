@@ -12,7 +12,7 @@ vector<Rule> RuleStore::ListBySource(const string& source){
         if (!result.IsNull(row, "time_window_seconds")){
             window = int(result.GetUint(row, "time_window_seconds"));
         }
-        rules.push_back(Rule(result.GetUint(row, "id"), result.GetText(row, "code"), int(result.GetUint(row, "threshold_value")), window));
+        rules.push_back(Rule(result.GetUint(row, "id_rule"), result.GetText(row, "code"), int(result.GetUint(row, "threshold_value")), window));
     }
     return rules;
 }

@@ -2,8 +2,7 @@
 #include <unistd.h>
 #include "store/job_queue.h"
 
-JobRunner::JobRunner(DbPool& pool, const JobProcessor& processor, const StopFlag& stop, Log& log)
-    : pool(pool), processor(processor), stop(stop), log(log){}
+JobRunner::JobRunner(DbPool& pool, const JobProcessor& processor, const StopFlag& stop, Log& log) : pool(pool), processor(processor), stop(stop), log(log){}
 
 bool JobRunner::RunOnce() const{
     DbLease db = pool.Take();

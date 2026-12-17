@@ -8,15 +8,9 @@
 #include "database/db_pool.h"
 #include "database/query_store.h"
 #include "pool_stats.h"
+#include "../check.h"
 
 using namespace std;
-
-void Check(bool isOk, const string& text){
-    if (!isOk){
-        throw runtime_error("ОШИБКА: " + text);
-    }
-    cout << "OK: " << text << '\n';
-}
 
 int CountRules(DbSession& db, const string& source){
     DbParams params;
@@ -32,7 +26,7 @@ void RunClient(DbPool& pool, PoolStats& stats, int rounds){
         try{
             isOk = CountRules(db, "pcap") == 5;
         } catch (const exception& error){
-            cerr << error.what() << '\n';
+            cout << error.what() << '\n';
         }
         stats.Leave(isOk);
     }
@@ -40,8 +34,7 @@ void RunClient(DbPool& pool, PoolStats& stats, int rounds){
 
 int main(){
     try{
-        const char* directory = getenv("QUERY_DIRECTORY");
-        QueryStore queries(directory == nullptr ? "database/queries" : directory);
+        QueryStore queries(getenv("QUERY_DIRECTORY"));
         Check(queries.Count() == 35, "загружено 35 файлов запросов");
 
         DbConfig config;
@@ -74,7 +67,7 @@ int main(){
         }
         Check(isCaught, "неизвестный запрос даёт понятную ошибку");
     } catch (const exception& error){
-        cerr << error.what() << '\n';
+        cout << error.what() << '\n';
         return 1;
     }
     return 0;

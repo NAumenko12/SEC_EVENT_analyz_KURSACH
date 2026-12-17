@@ -1,24 +1,28 @@
--- 14 таблиц: 6 справочников и 8 таблиц с данными.
+-- 14 таблиц 6 справочников и 8 таблиц с данными.
 BEGIN;
 
 CREATE TABLE user_roles (
-    code TEXT PRIMARY KEY,
+    id_role INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE source_types (
-    code TEXT PRIMARY KEY,
+    id_source_type INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL UNIQUE,
     description TEXT NOT NULL
 );
 
 CREATE TABLE job_statuses (
-    code TEXT PRIMARY KEY,
+    id_status INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE severity_levels (
-    code TEXT PRIMARY KEY,
+    id_severity INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL UNIQUE,
     severity_rank INTEGER NOT NULL UNIQUE,
 
@@ -26,20 +30,22 @@ CREATE TABLE severity_levels (
 );
 
 CREATE TABLE event_outcomes (
-    code TEXT PRIMARY KEY,
+    id_outcome INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE event_types (
-    code TEXT PRIMARY KEY,
-    fk_source_type_code TEXT NOT NULL REFERENCES source_types(code),
+    id_event_type INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_source_type INTEGER NOT NULL REFERENCES source_types(id_source_type),
+    code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
     description TEXT NOT NULL
 );
 
 CREATE TABLE users (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_role_code TEXT NOT NULL DEFAULT 'user' REFERENCES user_roles(code),
+    id_user INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_role INTEGER NOT NULL REFERENCES user_roles(id_role),
     username TEXT NOT NULL UNIQUE,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
@@ -50,21 +56,20 @@ CREATE TABLE users (
 );
 
 CREATE TABLE user_sessions (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id_session INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_user INTEGER NOT NULL REFERENCES users(id_user) ON DELETE CASCADE,
     token_hash TEXT NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT chk_user_sessions_token_hash CHECK (token_hash ~ '^[0-9a-f]{64}$')
 );
 
-
 CREATE TABLE analysis_jobs (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id_job INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_user INTEGER NOT NULL REFERENCES users(id_user) ON DELETE CASCADE,
     user_job_number INTEGER NOT NULL,
-    fk_source_type_code TEXT NOT NULL REFERENCES source_types(code),
-    fk_status_code TEXT NOT NULL DEFAULT 'queued' REFERENCES job_statuses(code),
+    fk_id_source_type INTEGER NOT NULL REFERENCES source_types(id_source_type),
+    fk_id_status INTEGER NOT NULL REFERENCES job_statuses(id_status),
     original_filename TEXT NOT NULL,
     stored_filename TEXT NOT NULL UNIQUE,
     size_bytes INTEGER NOT NULL,
@@ -82,21 +87,21 @@ CREATE TABLE analysis_jobs (
     CONSTRAINT chk_analysis_jobs_user_number CHECK (user_job_number > 0),
     CONSTRAINT chk_analysis_jobs_progress CHECK (progress_percent BETWEEN 0 AND 100),
     CONSTRAINT chk_analysis_jobs_processed CHECK (processed_records >= 0),
-    CONSTRAINT uq_analysis_jobs_user_number UNIQUE (fk_user_id, user_job_number)
+    CONSTRAINT uq_analysis_jobs_user_number UNIQUE (fk_id_user, user_job_number)
 );
 
 CREATE TABLE job_status_history (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_job_id INTEGER NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
-    fk_status_code TEXT NOT NULL REFERENCES job_statuses(code),
+    id_history INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_job INTEGER NOT NULL REFERENCES analysis_jobs(id_job) ON DELETE CASCADE,
+    fk_id_status INTEGER NOT NULL REFERENCES job_statuses(id_status),
     message TEXT,
     changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE detection_rules (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_source_type_code TEXT NOT NULL REFERENCES source_types(code),
-    fk_severity_code TEXT NOT NULL REFERENCES severity_levels(code),
+    id_rule INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_source_type INTEGER NOT NULL REFERENCES source_types(id_source_type),
+    fk_id_severity INTEGER NOT NULL REFERENCES severity_levels(id_severity),
     code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
     description TEXT NOT NULL,
@@ -110,11 +115,11 @@ CREATE TABLE detection_rules (
 );
 
 CREATE TABLE events (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_job_id INTEGER NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
-    fk_event_type_code TEXT NOT NULL REFERENCES event_types(code),
-    fk_severity_code TEXT NOT NULL DEFAULT 'info' REFERENCES severity_levels(code),
-    fk_outcome_code TEXT REFERENCES event_outcomes(code),
+    id_event INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_job INTEGER NOT NULL REFERENCES analysis_jobs(id_job) ON DELETE CASCADE,
+    fk_id_event_type INTEGER NOT NULL REFERENCES event_types(id_event_type),
+    fk_id_severity INTEGER NOT NULL REFERENCES severity_levels(id_severity),
+    fk_id_outcome INTEGER REFERENCES event_outcomes(id_outcome),
     occurred_at TIMESTAMPTZ NOT NULL,
     source_ip TEXT,
     destination_ip TEXT,
@@ -129,13 +134,13 @@ CREATE TABLE events (
     CONSTRAINT chk_events_source_port CHECK (source_port BETWEEN 0 AND 65535),
     CONSTRAINT chk_events_destination_port CHECK (destination_port BETWEEN 0 AND 65535),
     CONSTRAINT chk_events_line_number CHECK (source_line_number > 0),
-    CONSTRAINT uq_events_job_line UNIQUE (fk_job_id, source_line_number)
+    CONSTRAINT uq_events_job_line UNIQUE (fk_id_job, source_line_number)
 );
 
 CREATE TABLE findings (
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    fk_rule_id INTEGER NOT NULL REFERENCES detection_rules(id),
-    fk_job_id INTEGER NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
+    id_finding INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fk_id_rule INTEGER NOT NULL REFERENCES detection_rules(id_rule),
+    fk_id_job INTEGER NOT NULL REFERENCES analysis_jobs(id_job) ON DELETE CASCADE,
     source_ip TEXT,
     destination_ip TEXT,
     description TEXT NOT NULL,
@@ -144,10 +149,10 @@ CREATE TABLE findings (
 );
 
 CREATE TABLE finding_events (
-    fk_finding_id INTEGER NOT NULL REFERENCES findings(id) ON DELETE CASCADE,
-    fk_event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    fk_id_finding INTEGER NOT NULL REFERENCES findings(id_finding) ON DELETE CASCADE,
+    fk_id_event INTEGER NOT NULL REFERENCES events(id_event) ON DELETE CASCADE,
 
-    PRIMARY KEY (fk_finding_id, fk_event_id)
+    PRIMARY KEY (fk_id_finding, fk_id_event)
 );
 
 CREATE FUNCTION iso_time(moment TIMESTAMPTZ) RETURNS TEXT
@@ -158,14 +163,14 @@ $$;
 CREATE FUNCTION log_job_status() RETURNS TRIGGER
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-    INSERT INTO job_status_history (fk_job_id, fk_status_code, message)
-    VALUES (NEW.id, NEW.fk_status_code, NEW.error_message);
+    INSERT INTO job_status_history (fk_id_job, fk_id_status, message)
+    VALUES (NEW.id_job, NEW.fk_id_status, NEW.error_message);
     RETURN NEW;
 END;
 $$;
 
 CREATE TRIGGER trg_analysis_jobs_status
-AFTER INSERT OR UPDATE OF fk_status_code ON analysis_jobs
+AFTER INSERT OR UPDATE OF fk_id_status ON analysis_jobs
 FOR EACH ROW EXECUTE FUNCTION log_job_status();
 
 INSERT INTO user_roles (code, name) VALUES
@@ -195,18 +200,25 @@ INSERT INTO event_outcomes (code, name) VALUES
     ('success', 'Успешно'),
     ('failure', 'Неуспешно');
 
-INSERT INTO event_types (code, fk_source_type_code, name, description) VALUES
+INSERT INTO event_types (fk_id_source_type, code, name, description)
+SELECT (SELECT id_source_type FROM source_types WHERE code = v.source), v.code, v.name, v.description
+FROM (VALUES
     ('failed_ssh_login', 'auth_log', 'Неудачный вход по SSH', 'Неверный пароль или ключ при входе по SSH'),
     ('invalid_user_login', 'auth_log', 'Вход неизвестного пользователя', 'Попытка входа под несуществующим именем'),
     ('successful_ssh_login', 'auth_log', 'Успешный вход по SSH', 'Пользователь вошёл по SSH'),
     ('sudo_command', 'auth_log', 'Команда sudo', 'Запуск команды с правами администратора'),
     ('web_request', 'nginx_access', 'HTTP-запрос', 'Запрос к веб-серверу из журнала Nginx'),
     ('ids_alert', 'suricata_eve', 'Срабатывание Suricata', 'Запись типа alert из журнала Suricata'),
-    ('network_packet', 'pcap', 'Сетевой пакет', 'Пакет из файла захвата трафика');
+    ('network_packet', 'pcap', 'Сетевой пакет', 'Пакет из файла захвата трафика')
+) AS v(code, source, name, description);
 
 
-INSERT INTO detection_rules (fk_source_type_code, fk_severity_code, code, name, description,
-                             threshold_value, time_window_seconds, recommendation) VALUES
+INSERT INTO detection_rules (fk_id_source_type, fk_id_severity, code, name, description,
+                             threshold_value, time_window_seconds, recommendation)
+SELECT (SELECT id_source_type FROM source_types WHERE code = v.source),
+       (SELECT id_severity FROM severity_levels WHERE code = v.severity),
+       v.code, v.name, v.description, v.threshold, v.time_window, v.recommendation
+FROM (VALUES
     ('auth_log', 'high', 'SSH_BRUTE_FORCE', 'Перебор пароля',
      'Не менее 10 неудачных входов по SSH с одного IP-адреса за 120 с',
      10, 120, 'Проверить источник соединений и при подтверждении атаки ограничить доступ с этого IP-адреса.'),
@@ -249,6 +261,7 @@ INSERT INTO detection_rules (fk_source_type_code, fk_severity_code, code, name, 
 
     ('suricata_eve', 'high', 'REPEATED_SURICATA_ALERTS', 'Серия срабатываний',
      'Не менее 5 срабатываний Suricata с одного IP-адреса за 60 с',
-     5, 60, 'Проверить сигнатуры и связанные события.');
+     5, 60, 'Проверить сигнатуры и связанные события.')
+) AS v(source, severity, code, name, description, threshold, time_window, recommendation);
 
 COMMIT;
