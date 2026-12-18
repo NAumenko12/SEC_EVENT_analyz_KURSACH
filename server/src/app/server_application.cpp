@@ -21,6 +21,7 @@
 
 int ServerApplication::Run(){
     ServerConfig config;
+    // все запросы SQL читаются из файлов .sql, в коде C++ их нет
     QueryStore queries(config.QueryDirectory());
     DbPool pool(DbConfig(), queries, config.Connections());
     Crypto crypto;
@@ -39,6 +40,7 @@ int ServerApplication::Run(){
     JobFindingsCommand jobFindings;
     JobEventsCommand jobEvents;
 
+    // последний параметр true значит, что адрес доступен только после входа
     ApiServer server(pool, crypto, log, config.Threads());
     server.Get("/api/health", health, false);
     server.Post("/api/auth/register", registration, false);

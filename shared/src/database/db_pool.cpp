@@ -9,6 +9,7 @@ DbPool::DbPool(const DbConfig& config, const QueryStore& queries, int size){
 }
 
 DbLease DbPool::Take(){
+    // ждём свободное подключение, мьютекс защищает сам список
     freeCount.acquire();
     lock_guard<mutex> lock(freeMutex);
     DbConnection* conn = free.back();
@@ -18,6 +19,7 @@ DbLease DbPool::Take(){
 
 void DbPool::Return(DbConnection* conn){
     try{
+        // незакрытая транзакция не должна попасть к следующему потоку
         conn->Rollback();
     } catch (const exception&){
     }

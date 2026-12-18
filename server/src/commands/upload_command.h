@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// POST /api/uploads, загрузка файла и постановка задания в очередь
 class UploadCommand : public ApiCommand{
 private:
     const UploadService& uploads;

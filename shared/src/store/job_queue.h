@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// очередь заданий на таблице analysis_jobs, ей пользуется worker
 class JobQueue{
 private:
     DbSession& db;

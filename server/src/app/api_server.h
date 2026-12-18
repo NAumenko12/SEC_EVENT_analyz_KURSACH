@@ -14,6 +14,7 @@ namespace httplib{
 class Server;
 }
 
+// HTTP-сервер на cpp-httplib, для каждого адреса своя цепочка обработчиков
 class ApiServer{
 private:
     unique_ptr<httplib::Server> server;

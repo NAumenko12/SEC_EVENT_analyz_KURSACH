@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// находка для отчёта, как её читает сайт
 class Finding{
 private:
     uint32_t number;

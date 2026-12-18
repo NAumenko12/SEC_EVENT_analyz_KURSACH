@@ -2,6 +2,7 @@
 FindingStore::FindingStore(DbSession& db) : db(db){}
 
 string FindingStore::LinesArray(const vector<uint32_t>& lines) const{
+    // номера строк в виде массива PostgreSQL {1,2,3} для одного запроса
     string text = "{";
     for (size_t i = 0; i < lines.size(); ++i){
         text += (i == 0 ? "" : ",") + to_string(lines[i]);
@@ -21,6 +22,7 @@ uint32_t FindingStore::Add(uint32_t jobId, const NewFinding& finding){
     links.Add(findingId);
     links.Add(jobId);
     links.Add(LinesArray(finding.Lines()));
+    // связываем находку со всеми её событиями одним запросом
     db.Execute("findings/link_events", links);
     return findingId;
 }

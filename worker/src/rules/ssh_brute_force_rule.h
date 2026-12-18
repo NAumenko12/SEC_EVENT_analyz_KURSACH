@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// SSH_BRUTE_FORCE, неудачные входы по SSH с одного IP
 class SshBruteForceRule : public WindowRule{
 protected:
     bool Accepts(const Event& event) const override;

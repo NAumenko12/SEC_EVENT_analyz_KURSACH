@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// разбор файла pcap пакет за пакетом
 class PcapParser : public LogParser{
 private:
     TimeText timeText;

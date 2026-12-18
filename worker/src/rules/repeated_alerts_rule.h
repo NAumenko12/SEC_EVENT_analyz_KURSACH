@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// REPEATED_SURICATA_ALERTS, серия срабатываний Suricata с одного IP
 class RepeatedAlertsRule : public WindowRule{
 protected:
     bool Accepts(const Event& event) const override;

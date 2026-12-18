@@ -5,6 +5,7 @@ JobListCommand::JobListCommand() : pageSize(50){}
 
 void JobListCommand::Execute(ApiContext& context) const{
     uint32_t before = context.QueryNumber("before");
+    // берём на одно больше, чтобы понять, есть ли следующая страница
     vector<Job> jobs = JobStore(context.Db()).ListForUser(context.CurrentUser().Id(), before, pageSize + 1);
     json items = json::array();
     for (size_t i = 0; i < jobs.size() && int(i) < pageSize; ++i){

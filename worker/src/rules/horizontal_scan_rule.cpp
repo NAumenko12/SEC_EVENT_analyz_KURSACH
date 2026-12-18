@@ -8,6 +8,7 @@ string HorizontalScanRule::Key(const Event& event) const{
     return event.SourceIp() + " → TCP-порт " + to_string(event.DestinationPort());
 }
 
+// считаем разные адреса назначения
 string HorizontalScanRule::Value(const Event& event) const{
     return event.DestinationIp();
 }

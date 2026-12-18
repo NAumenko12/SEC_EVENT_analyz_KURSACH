@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// разборщик файла одного типа (паттерн Strategy)
 class LogParser{
 public:
     virtual ~LogParser(){}

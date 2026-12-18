@@ -42,6 +42,7 @@ string UserValidator::Email(const string& email) const{
 }
 
 void UserValidator::CheckPassword(const string& password) const{
+    // от 15 символов по NIST, не больше 128 чтобы не нагружать хеширование
     if (password.size() < 15 || password.size() > 128){
         throw ApiError(400, "Пароль должен содержать от 15 до 128 символов");
     }
@@ -51,6 +52,7 @@ void UserValidator::CheckPassword(const string& password) const{
 }
 
 string UserValidator::Login(const string& login) const{
+    // тот же ответ, что при неверном пароле, чтобы не выдать, есть ли пользователь
     if (login.empty() || login.size() > 254){
         throw ApiError(401, "Неверное имя пользователя или пароль");
     }

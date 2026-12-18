@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// POST /api/auth/login, вход по имени или почте
 class LoginCommand : public AuthCommand{
 public:
     explicit LoginCommand(const Crypto& crypto);

@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// параметры $1, $2 для подготовленного запроса
 class DbParams{
 private:
     vector<string> values;

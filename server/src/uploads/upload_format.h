@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// быстрая проверка формата при загрузке (паттерн Strategy), полную делает обработчик
 class UploadFormat{
 public:
     virtual ~UploadFormat(){}

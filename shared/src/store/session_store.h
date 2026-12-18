@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// сессии входа, в базе хранится только хеш токена
 class SessionStore{
 private:
     DbSession& db;

@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// журнал действий, кто и что сделал, уходит в journald
 class AuditHandler : public ApiHandler{
 private:
     Log& log;

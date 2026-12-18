@@ -7,5 +7,6 @@ const string& DbError::Code() const{
 }
 
 bool DbError::IsDuplicate() const{
+    // 23505 это нарушение UNIQUE, повтор имени или почты
     return code == "23505";
 }

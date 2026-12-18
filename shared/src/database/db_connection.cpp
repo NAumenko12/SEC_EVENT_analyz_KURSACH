@@ -21,6 +21,7 @@ void DbConnection::CheckAlive(){
         inTransaction = false;
         throw DbError("Связь с базой данных оборвалась во время транзакции", "08006");
     }
+    // связь оборвалась вне транзакции, переподключаемся и готовим запросы заново
     PQreset(conn);
     prepared.clear();
     if (PQstatus(conn) != CONNECTION_OK){
@@ -38,10 +39,12 @@ void DbConnection::Prepare(const string& query){
 
 DbResult DbConnection::Execute(const string& query, const DbParams& params){
     CheckAlive();
+    // запрос готовится один раз при первом вызове
     if (prepared.count(query) == 0){
         Prepare(query);
     }
     vector<const char*> values = params.Pointers();
+    // значения передаются отдельно от текста запроса, поэтому SQL-инъекция невозможна
     DbResult answer(PQexecPrepared(conn, query.c_str(), params.Count(), values.data(), nullptr, nullptr, 0));
     if (!answer.IsOk()){
         throw answer.Error();

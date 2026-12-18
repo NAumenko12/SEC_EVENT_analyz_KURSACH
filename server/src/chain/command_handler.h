@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// последнее звено цепочки, выполняет команду адреса
 class CommandHandler : public ApiHandler{
 private:
     const ApiCommand& command;

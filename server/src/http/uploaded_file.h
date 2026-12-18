@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// загруженный файл, имя от пользователя и содержимое
 class UploadedFile{
 private:
     string filename;

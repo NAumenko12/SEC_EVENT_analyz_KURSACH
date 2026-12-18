@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// ICMP_SWEEP, ping многих адресов с одного источника
 class IcmpSweepRule : public WindowRule{
 protected:
     bool Accepts(const Event& event) const override;

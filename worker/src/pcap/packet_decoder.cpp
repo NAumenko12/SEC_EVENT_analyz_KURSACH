@@ -18,6 +18,7 @@ void PacketDecoder::DecodeTcp(const unsigned char* bytes, size_t size, Event& ev
     }
     event.SetSource(event.SourceIp(), Number(bytes));
     event.SetDestination(event.DestinationIp(), Number(bytes + 2));
+    // флаги TCP в 13-м байте, SYN без ACK это попытка подключения
     bool isSyn = (bytes[13] & 0x02) != 0;
     bool isAck = (bytes[13] & 0x10) != 0;
     if (isSyn && !isAck){
@@ -51,6 +52,7 @@ void PacketDecoder::DecodeIcmp(const unsigned char* bytes, size_t size, Event& e
         event.SetMessage("ICMP Echo-запрос " + route);
     }
     const unsigned char* inner = bytes + 8;
+    // ICMP тип 3 код 3 это порт недоступен, внутри копия заголовка исходного UDP-пакета
     if (type != 3 || code != 3 || size < 8 + 20 || inner[9] != 17){
         return;
     }
@@ -71,6 +73,7 @@ bool PacketDecoder::Decode(const unsigned char* bytes, size_t size, Event& event
         return false;
     }
     int etherType = Number(bytes + 12);
+    // 0x8100 это метка VLAN, после неё заголовок на 4 байта дальше
     if (etherType == 0x8100 && size >= 18){
         etherType = Number(bytes + 16);
         offset = 18;

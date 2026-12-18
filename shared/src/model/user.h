@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// пользователь, хеш пароля нужен только для проверки при входе
 class User{
 private:
     uint32_t id;

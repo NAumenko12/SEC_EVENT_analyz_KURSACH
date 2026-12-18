@@ -13,6 +13,7 @@ DbConfig::DbConfig(){
 string DbConfig::Quote(const string& value) const{
     string quoted = "'";
     for (char curChar : value){
+        // экранируем кавычки и обратную косую черту, чтобы пароль не сломал строку подключения
         if (curChar == '\'' || curChar == '\\'){
             quoted.push_back('\\');
         }

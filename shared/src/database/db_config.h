@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// параметры подключения к PostgreSQL из переменных окружения
 class DbConfig{
 private:
     string host;

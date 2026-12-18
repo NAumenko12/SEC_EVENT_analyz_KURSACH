@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// данные загруженного файла для создания задания
 class NewUpload{
 private:
     uint32_t userId;

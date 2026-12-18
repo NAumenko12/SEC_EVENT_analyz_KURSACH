@@ -10,6 +10,7 @@ bool JobStore::FitsQuota(const NewUpload& upload, uint32_t dailyMegabytes){
     if (!result.IsNull(0, "used")){
         used = stoull(result.GetText(0, "used"));
     }
+    // квота в байтах за последние сутки
     uint64_t limit = uint64_t(dailyMegabytes) * 1024 * 1024;
     return used + upload.SizeBytes() <= limit;
 }
@@ -29,6 +30,7 @@ bool JobStore::Create(const NewUpload& upload, uint32_t dailyMegabytes, Job& job
     user.Add(upload.UserId());
     db.Begin();
     try{
+        // блокировка по пользователю, чтобы две загрузки сразу не обошли квоту и не взяли один номер
         db.Execute("jobs/lock_user", user);
         if (!FitsQuota(upload, dailyMegabytes)){
             db.Rollback();

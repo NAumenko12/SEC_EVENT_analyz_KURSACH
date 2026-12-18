@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// задание анализа одного файла
 class Job{
 private:
     uint32_t id;

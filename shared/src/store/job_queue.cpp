@@ -5,6 +5,7 @@ JobQueue::JobQueue(DbSession& db) : db(db){}
 bool JobQueue::TakeNext(QueuedJob& job){
     db.Begin();
     try{
+        // взять задание и перевести его в processing в одной транзакции
         DbResult result = db.Execute("queue/take_next", DbParams());
         if (result.RowCount() == 0){
             db.Commit();
@@ -44,6 +45,7 @@ bool JobQueue::Fail(uint32_t jobId, const string& message){
     return db.Execute("queue/fail", params).RowCount() == 1;
 }
 
+// задания, оставшиеся в processing после прошлой остановки worker
 int JobQueue::FailAbandoned(){
     return db.Execute("queue/fail_abandoned", DbParams()).RowCount();
 }

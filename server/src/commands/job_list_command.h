@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// GET /api/jobs, история заданий страницами по 50
 class JobListCommand : public ApiCommand{
 private:
     JsonMapper mapper;

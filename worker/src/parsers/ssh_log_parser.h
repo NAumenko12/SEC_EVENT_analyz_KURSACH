@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// разбор auth.log, входы по SSH и команды sudo
 class SshLogParser : public TextLogParser{
 private:
     TimeText timeText;

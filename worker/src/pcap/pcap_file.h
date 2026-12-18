@@ -7,6 +7,7 @@ using namespace std;
 struct pcap;
 struct pcap_pkthdr;
 
+// чтение файла pcap через libpcap, файл закрывается в деструкторе
 class PcapFile{
 private:
     pcap* handle;

@@ -10,11 +10,13 @@
 
 using namespace std;
 
+// пул подключений к базе (паттерн Object Pool), общий для всех потоков
 class DbPool{
 private:
     vector<unique_ptr<DbConnection>> all;
     vector<DbConnection*> free;
     mutex freeMutex;
+    // сколько подключений свободно, если ноль, поток ждёт
     counting_semaphore<> freeCount{0};
     DbPool(const DbPool& other);
     DbPool& operator=(const DbPool& other);

@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// разбор заголовков Ethernet, IPv4, TCP, UDP и ICMP по байтам
 class PacketDecoder{
 private:
     int Number(const unsigned char* bytes) const;

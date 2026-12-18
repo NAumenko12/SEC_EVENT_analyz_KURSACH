@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// общий родитель команд про одно задание, проверка владельца написана здесь один раз
 class JobCommand : public ApiCommand{
 protected:
     JsonMapper mapper;

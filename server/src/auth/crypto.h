@@ -3,8 +3,10 @@
 
 using namespace std;
 
+// криптография на libsodium, случайные значения, SHA-256 и Argon2id
 class Crypto{
 private:
+    // хеш для несуществующего пользователя, чтобы время ответа при входе не отличалось
     string dummyHash;
     Crypto(const Crypto& other);
     Crypto& operator=(const Crypto& other);

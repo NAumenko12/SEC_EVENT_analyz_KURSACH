@@ -3,11 +3,13 @@
 
 using namespace std;
 
+// звено цепочки обработчиков (паттерн Chain of Responsibility)
 class ApiHandler{
 private:
     ApiHandler* next;
 
 protected:
+    // передать запрос следующему звену, если оно есть
     void Pass(ApiContext& context) const;
 
 public:

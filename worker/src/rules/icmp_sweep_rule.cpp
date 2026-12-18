@@ -1,5 +1,6 @@
 #include "icmp_sweep_rule.h"
 
+// ICMP тип 8 это Echo-запрос (ping)
 bool IcmpSweepRule::Accepts(const Event& event) const{
     return event.Protocol() == "icmp" && event.Detail("icmp_type") == "8";
 }

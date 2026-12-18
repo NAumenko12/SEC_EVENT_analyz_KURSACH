@@ -1,5 +1,6 @@
 #include "port_scan_rule.h"
 
+// считаем только SYN, то есть попытки подключения
 bool PortScanRule::Accepts(const Event& event) const{
     return event.Detail("syn") == "1" && event.DestinationPort() >= 0;
 }

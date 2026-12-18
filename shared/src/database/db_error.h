@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// ошибка базы данных с кодом SQLSTATE
 class DbError : public runtime_error{
 private:
     string code;

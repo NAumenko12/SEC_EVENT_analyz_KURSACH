@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// настройки сервера из переменных окружения, в коде значений нет
 class ServerConfig{
 private:
     string host;

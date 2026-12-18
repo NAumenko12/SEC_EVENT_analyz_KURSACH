@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// GET /api/jobs/N/events, события задания страницами по 50
 class JobEventsCommand : public JobCommand{
 private:
     int pageSize;

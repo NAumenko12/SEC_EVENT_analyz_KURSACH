@@ -1,3 +1,4 @@
+-- находки для отчёта, число событий и первое и последнее время считаются через finding_events
 SELECT f.id_finding, r.name AS title, s.code AS severity, f.description, f.source_ip,
        r.recommendation, iso_time(min(e.occurred_at)) AS first_seen,
        iso_time(max(e.occurred_at)) AS last_seen, count(e.id_event) AS related_events

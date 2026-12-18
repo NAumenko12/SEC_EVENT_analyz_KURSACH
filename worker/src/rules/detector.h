@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// запуск всех правил для типа файла, правило ищется по коду из базы
 class Detector{
 private:
     map<string, unique_ptr<DetectionRule>> rules;

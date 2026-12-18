@@ -12,6 +12,7 @@ void PcapParser::Parse(const string& path, ParseResult& result) const{
     uint32_t number = 0;
     while (file.Next(header, bytes)){
         ++number;
+        // ограничение 50 000 пакетов, чтобы один файл не занял worker надолго
         if (number > maxPackets){
             throw ParseError("В файле PCAP больше 50 000 пакетов");
         }
@@ -19,6 +20,7 @@ void PcapParser::Parse(const string& path, ParseResult& result) const{
         int64_t moment = int64_t(header->ts.tv_sec) * 1000000 + header->ts.tv_usec;
         Event event(number, "network_packet", timeText.Iso(moment));
         event.SetMoment(moment);
+        // caplen меньше len значит пакет записан не целиком
         bool isTruncated = header->caplen < header->len;
         event.SetProtocol("", isTruncated);
         if (!decoder.Decode(bytes, header->caplen, event)){

@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// ожидаемая ошибка с кодом HTTP, её текст видит пользователь
 class ApiError : public runtime_error{
 private:
     int status;

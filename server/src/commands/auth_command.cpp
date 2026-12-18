@@ -12,6 +12,7 @@ string AuthCommand::TextField(const json& body, const string& name) const{
 }
 
 void AuthCommand::SendSession(ApiContext& context, const User& user, int status) const{
+    // клиенту отдаём токен, а в базу пишем только его хеш
     string token = crypto.RandomHex(32);
     string tokenHash = crypto.TokenHash(token);
     SessionStore(context.Db()).Create(user.Id(), tokenHash);

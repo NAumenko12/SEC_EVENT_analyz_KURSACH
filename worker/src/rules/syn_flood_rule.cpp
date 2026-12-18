@@ -4,6 +4,7 @@ bool SynFloodRule::Accepts(const Event& event) const{
     return event.Detail("syn") == "1" && event.DestinationPort() >= 0;
 }
 
+// группируем по цели, а не по источнику, источники могут быть подделаны
 string SynFloodRule::Key(const Event& event) const{
     return event.DestinationIp() + ":" + to_string(event.DestinationPort());
 }

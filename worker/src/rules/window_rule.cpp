@@ -38,11 +38,13 @@ map<string, vector<const Event*>> WindowRule::Group(const vector<const Event*>& 
 
 void WindowRule::FindBest(const vector<const Event*>& group, const Rule& settings, size_t& from, size_t& to, int& best) const{
     int64_t window = int64_t(settings.WindowSeconds()) * 1000000;
+    // сколько раз каждое разное значение встречается в текущем окне
     map<string, int> inWindow;
     size_t left = 0;
     best = 0;
     for (size_t right = 0; right < group.size(); ++right){
         inWindow[Value(*group[right])] += 1;
+        // левый край догоняет правый, пока окно длиннее заданного
         while (settings.HasWindow() && group[right]->Moment() - group[left]->Moment() >= window){
             string value = Value(*group[left]);
             inWindow[value] -= 1;
@@ -66,6 +68,7 @@ NewFinding WindowRule::MakeFinding(const vector<const Event*>& group, size_t fro
     string destination = group[from]->DestinationIp();
     set<string> seen;
     for (size_t i = from; i <= to; ++i){
+        // к находке берём по одному событию на каждое разное значение
         if (!seen.insert(Value(*group[i])).second){
             continue;
         }

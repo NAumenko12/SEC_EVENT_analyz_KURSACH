@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// CRITICAL_SURICATA_ALERT, срабатывание Suricata уровня 1, окна нет
 class CriticalAlertRule : public WindowRule{
 protected:
     bool Accepts(const Event& event) const override;

@@ -4,6 +4,7 @@
 
 string EnvReader::Text(const char* key) const{
     const char* value = getenv(key);
+    // пустая или отсутствующая переменная это ошибка запуска, значений по умолчанию нет
     if (value == nullptr || value[0] == '\0'){
         throw runtime_error(string("Не задана переменная окружения ") + key);
     }
@@ -19,6 +20,7 @@ int EnvReader::Number(const char* key, int max) const{
         }
         number = number * 10 + (curChar - '0');
     }
+    // число строго от 1 до max, чтобы опечатка в настройке не запустила программу
     if (number < 1 || number > max){
         throw runtime_error(string(key) + " должен быть числом от 1 до " + to_string(max));
     }

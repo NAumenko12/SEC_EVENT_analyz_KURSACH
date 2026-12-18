@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// список типов файлов из справочника
 class SourceTypeStore{
 private:
     DbSession& db;

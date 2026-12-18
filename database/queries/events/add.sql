@@ -1,3 +1,4 @@
+-- сохраняем одно событие из файла, коды типа, важности и исхода переводим в id справочников
 INSERT INTO events (fk_id_job, fk_id_event_type, fk_id_severity, fk_id_outcome, occurred_at,
                     source_ip, destination_ip, source_port, destination_port, protocol,
                     capture_truncated, username, message, source_line_number)

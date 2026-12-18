@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// превращает исключения в ответы JSON, подробности ошибок только в журнал
 class ErrorHandler : public ApiHandler{
 private:
     Log& log;

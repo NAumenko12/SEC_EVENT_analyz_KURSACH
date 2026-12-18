@@ -29,6 +29,7 @@ vector<NewFinding> Detector::Run(const vector<Rule>& settings, const vector<Even
     vector<NewFinding> findings;
     for (size_t i = 0; i < settings.size(); ++i){
         auto rule = rules.find(settings[i].Code());
+        // правило есть в базе, но нет в коде, просто пропускаем
         if (rule == rules.end()){
             continue;
         }

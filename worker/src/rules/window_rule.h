@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// общий алгоритм скользящего окна (паттерн Template Method), наследник задаёт только что считать
 class WindowRule : public DetectionRule{
 private:
     bool IsEarlier(const Event* left, const Event* right) const;
@@ -15,7 +16,9 @@ private:
 
 protected:
     virtual vector<const Event*> Select(const vector<Event>& events) const;
+    // подходит ли событие этому правилу
     virtual bool Accepts(const Event& event) const = 0;
+    // по чему группируем, например IP источника
     virtual string Key(const Event& event) const = 0;
     virtual string Value(const Event& event) const;
     virtual string Describe(const string& key, int count, const Rule& settings) const = 0;

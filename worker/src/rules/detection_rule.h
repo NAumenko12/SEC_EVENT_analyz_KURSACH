@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// правило обнаружения (паттерн Strategy), проверяет все события файла
 class DetectionRule{
 public:
     virtual ~DetectionRule(){}

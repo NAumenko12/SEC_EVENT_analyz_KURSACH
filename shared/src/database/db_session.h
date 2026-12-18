@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// общий интерфейс работы с базой, через него хранилища не знают, откуда подключение
 class DbSession{
 public:
     virtual ~DbSession() {}

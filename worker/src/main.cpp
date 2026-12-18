@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// точка входа worker, ошибка запуска уходит в журнал и программа завершается с кодом 1
 int main(){
     try{
         WorkerApplication application;

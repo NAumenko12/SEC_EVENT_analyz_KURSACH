@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// проверка имени, почты и пароля на сервере, сайт проверяет то же только для удобства
 class UserValidator{
 private:
     bool IsNameChar(char curChar) const;

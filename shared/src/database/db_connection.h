@@ -7,11 +7,13 @@
 
 using namespace std;
 
+// одно подключение к PostgreSQL через libpq
 class DbConnection : public DbSession{
 private:
     string connInfo;
     const QueryStore& queries;
     PGconn* conn{nullptr};
+    // имена запросов, которые уже подготовлены на этом подключении
     set<string> prepared;
     bool inTransaction{false};
     DbConnection(const DbConnection& other);

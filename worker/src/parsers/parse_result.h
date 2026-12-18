@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// события, найденные при разборе, и подсчёт прогресса
 class ParseResult{
 private:
     vector<Event> events;

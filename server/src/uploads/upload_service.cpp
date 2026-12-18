@@ -66,6 +66,7 @@ Job UploadService::Save(DbSession& db, uint32_t userId, const string& sourceType
     format->second->Check(extension, file.Content());
 
     NewUpload upload(userId, sourceType, name);
+    // имя на диске случайное (128 бит), имя пользователя хранится только в базе
     upload.SetFile(crypto.RandomHex(16) + extension, file.Content().size(), crypto.Sha256(file.Content()));
     string path = (filesystem::path(directory) / upload.StoredName()).string();
     SaveFile(path, file.Content());
@@ -74,6 +75,7 @@ Job UploadService::Save(DbSession& db, uint32_t userId, const string& sourceType
     try{
         isSaved = JobStore(db).Create(upload, dailyMegabytes, job);
     } catch (...){
+        // задание не создалось, поэтому удаляем уже записанный файл
         filesystem::remove(path);
         throw;
     }

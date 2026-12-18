@@ -11,6 +11,7 @@
 
 using namespace std;
 
+// приём файла, его проверка, запись на диск и задание в базе
 class UploadService{
 private:
     const Crypto& crypto;

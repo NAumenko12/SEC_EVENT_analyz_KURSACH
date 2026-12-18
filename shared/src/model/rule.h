@@ -4,12 +4,13 @@
 
 using namespace std;
 
+// настройки правила из базы, порог и окно
 class Rule{
 private:
     uint32_t id;
     string code;
     int threshold;
-    int windowSeconds;
+    int windowSeconds;  // 0 значит окна нет, правило считает весь файл
 
 public:
     Rule(uint32_t id, const string& code, int threshold, int windowSeconds);

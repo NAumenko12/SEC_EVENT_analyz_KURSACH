@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// журнал программы, строки уходят в stderr, а оттуда в journald
 class Log{
 private:
     mutex writeMutex;

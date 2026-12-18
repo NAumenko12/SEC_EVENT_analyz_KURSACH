@@ -29,6 +29,7 @@ int DbParams::Count() const{
 vector<const char*> DbParams::Pointers() const{
     vector<const char*> pointers;
     for (size_t i = 0; i < values.size(); ++i){
+        // nullptr libpq понимает как NULL в базе
         pointers.push_back(nulls[i] ? nullptr : values[i].c_str());
     }
     return pointers;

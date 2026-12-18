@@ -7,6 +7,7 @@
 #include "httplib.h"
 
 ApiServer::ApiServer(DbPool& pool, const Crypto& crypto, Log& log, int threads) : server(make_unique<httplib::Server>()), pool(pool), crypto(crypto), log(log){
+    // пул из threads потоков, лишние запросы ждут в его очереди
     server->new_task_queue = [threads]{
         return new httplib::ThreadPool(threads);
     };
@@ -22,6 +23,7 @@ ApiHandler* ApiServer::Keep(ApiHandler* handler){
 }
 
 ApiHandler* ApiServer::BuildChain(const ApiCommand& command, bool needsAuth){
+    // цепочка собирается так: журнал, ошибки, проверка входа, команда
     ApiHandler* first = Keep(new AuditHandler(log));
     ApiHandler* last = Keep(new ErrorHandler(log));
     first->SetNext(last);

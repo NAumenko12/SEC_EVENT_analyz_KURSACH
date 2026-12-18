@@ -15,6 +15,7 @@ struct Request;
 struct Response;
 }
 
+// всё про один запрос, создаётся заново на каждый запрос, поэтому потоки его не делят
 class ApiContext{
 private:
     const httplib::Request& request;

@@ -1,3 +1,4 @@
+-- пользователь по хешу токена, если сессия ещё не истекла
 SELECT u.id_user, u.username, u.email, r.code AS role, u.password_hash
 FROM user_sessions s
 JOIN users u ON u.id_user = s.fk_id_user

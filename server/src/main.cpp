@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// точка входа, ошибка запуска уходит в журнал и программа завершается с кодом 1
 int main(){
     try{
         ServerApplication application;

@@ -2,6 +2,7 @@
 
 UserStore::UserStore(DbSession& db) : db(db){}
 
+// одна строка ответа в объект User, используется и в SessionStore
 User UserStore::FromRow(const DbResult& result, int row) const{
     User user(result.GetUint(row, "id_user"), result.GetText(row, "username"), result.GetText(row, "email"), result.GetText(row, "role"));
     user.SetPasswordHash(result.GetText(row, "password_hash"));

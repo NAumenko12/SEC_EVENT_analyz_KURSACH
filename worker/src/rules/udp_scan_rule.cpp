@@ -3,6 +3,7 @@
 
 UdpScanRule::UdpScanRule() : replyDelay(5 * 1000000){}
 
+// берём UDP-запрос, только если ответ ICMP пришёл на него не позже 5 с
 vector<const Event*> UdpScanRule::Select(const vector<Event>& events) const{
     map<string, vector<int64_t>> replies;
     for (size_t i = 0; i < events.size(); ++i){

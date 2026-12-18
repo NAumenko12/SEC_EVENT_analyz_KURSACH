@@ -10,6 +10,7 @@
 
 using namespace std;
 
+// анализ одного задания, разбор файла, правила и сохранение
 class JobProcessor{
 private:
     string uploadDirectory;

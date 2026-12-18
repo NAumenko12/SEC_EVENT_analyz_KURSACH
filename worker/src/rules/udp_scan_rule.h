@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// UDP_SCAN, UDP-порты, на которые пришёл ответ «порт недоступен»
 class UdpScanRule : public WindowRule{
 private:
     int64_t replyDelay;

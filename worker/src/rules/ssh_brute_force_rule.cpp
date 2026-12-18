@@ -1,5 +1,6 @@
 #include "ssh_brute_force_rule.h"
 
+// считаем неудачные входы и входы под несуществующим именем
 bool SshBruteForceRule::Accepts(const Event& event) const{
     bool isFailure = event.Type() == "failed_ssh_login" || event.Type() == "invalid_user_login";
     return isFailure && !event.SourceIp().empty();

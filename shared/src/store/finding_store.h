@@ -7,6 +7,7 @@
 
 using namespace std;
 
+// работа с таблицами findings и finding_events
 class FindingStore{
 private:
     DbSession& db;

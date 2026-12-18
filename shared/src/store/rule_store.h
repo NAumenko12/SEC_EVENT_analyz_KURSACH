@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// правила для типа файла, пороги и окна берутся из базы, а не из кода
 class RuleStore{
 private:
     DbSession& db;

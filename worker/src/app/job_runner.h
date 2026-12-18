@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// цикл одного потока worker, задание за заданием до сигнала остановки
 class JobRunner{
 private:
     DbPool& pool;

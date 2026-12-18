@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// тип файла, который можно загрузить
 class SourceType{
 private:
     string code;

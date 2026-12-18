@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// HORIZONTAL_SCAN, один TCP-порт на многих узлах
 class HorizontalScanRule : public WindowRule{
 protected:
     bool Accepts(const Event& event) const override;

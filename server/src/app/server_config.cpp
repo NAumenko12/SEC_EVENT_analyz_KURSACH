@@ -3,7 +3,7 @@
 
 ServerConfig::ServerConfig(){
     EnvReader env;
-    host = env.Text("API_HOST");
+    host = env.Text("API_HOST");  // на сервере 127.0.0.1, снаружи только через nginx
     port = env.Number("API_PORT", 65535);
     uploadDirectory = env.Text("UPLOAD_DIRECTORY");
     queryDirectory = env.Text("QUERY_DIRECTORY");

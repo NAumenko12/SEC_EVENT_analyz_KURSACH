@@ -1,3 +1,4 @@
+-- задание по его номеру у пользователя, чужое не найдётся
 SELECT j.id_job, j.user_job_number, j.original_filename AS filename, t.code AS source_type, j.sha256,
        s.code AS status, j.progress_percent, j.processed_records, j.error_message,
        iso_time(j.created_at) AS created_at, iso_time(j.finished_at) AS finished_at

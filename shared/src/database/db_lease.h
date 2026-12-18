@@ -7,6 +7,7 @@ using namespace std;
 
 class DbPool;
 
+// подключение, взятое из пула на время работы (RAII)
 class DbLease : public DbSession{
 private:
     DbPool* pool;

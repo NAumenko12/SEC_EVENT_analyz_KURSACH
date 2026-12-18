@@ -18,6 +18,7 @@ string Crypto::ToHex(const unsigned char* bytes, size_t size) const{
 
 string Crypto::RandomHex(size_t bytes) const{
     vector<unsigned char> buffer(bytes);
+    // криптостойкий генератор операционной системы, rand() здесь нельзя
     randombytes_buf(buffer.data(), buffer.size());
     return ToHex(buffer.data(), buffer.size());
 }
@@ -43,6 +44,7 @@ string Crypto::TokenHash(const string& token) const{
 
 string Crypto::HashPassword(const string& password) const{
     char hash[crypto_pwhash_STRBYTES];
+    // Argon2id медленный и требует много памяти, соль хранится в самой строке хеша
     int result = crypto_pwhash_str_alg(hash, password.data(), password.size(),
                                        crypto_pwhash_OPSLIMIT_INTERACTIVE,
                                        crypto_pwhash_MEMLIMIT_INTERACTIVE,

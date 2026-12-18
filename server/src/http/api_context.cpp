@@ -26,6 +26,7 @@ bool ApiContext::ToNumber(const string& text, uint32_t& number) const{
 }
 
 DbSession& ApiContext::Db(){
+    // подключение берётся из пула при первом обращении, DbLease сам вернёт его в пул
     if (!lease){
         lease = make_unique<DbLease>(pool.Take());
     }
@@ -122,6 +123,7 @@ int ApiContext::Status() const{
 }
 
 string ApiContext::ClientIp() const{
+    // сервер слушает 127.0.0.1, настоящий адрес клиента передаёт nginx
     string address = Header("X-Real-IP");
     if (address.empty()){
         address = request.remote_addr;

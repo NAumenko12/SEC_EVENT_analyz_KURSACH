@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// GET /api/jobs/N/findings, находки для отчёта
 class JobFindingsCommand : public JobCommand{
 protected:
     void Run(ApiContext& context, const Job& job) const override;

@@ -52,6 +52,7 @@ vector<Event> EventStore::ReadEvents(const DbResult& result) const{
     return events;
 }
 
+// номер находки на сайте это её место в отчёте, переводим его в id_finding
 bool EventStore::FindFindingId(uint32_t jobId, uint32_t userId, uint32_t findingNumber, uint32_t& findingId){
     DbParams params;
     params.Add(jobId);
@@ -65,6 +66,7 @@ bool EventStore::FindFindingId(uint32_t jobId, uint32_t userId, uint32_t finding
 }
 
 vector<Event> EventStore::ListForJob(uint32_t jobId, uint32_t userId, uint32_t afterLine, uint32_t findingNumber, int limit){
+    // без номера находки отдаём все события задания, иначе только события этой находки
     if (findingNumber == 0){
         DbParams params;
         params.Add(jobId);

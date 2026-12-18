@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// разбор access.log Nginx, один запрос на строку
 class NginxLogParser : public TextLogParser{
 private:
     TimeText timeText;

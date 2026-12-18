@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// SENSITIVE_PATH_PROBING, запросы к служебным путям, окна нет, хватает одного
 class SensitivePathRule : public WindowRule{
 private:
     vector<string> paths;

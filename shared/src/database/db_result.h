@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// ответ базы, PGresult освобождается в деструкторе
 class DbResult{
 private:
     PGresult* result;

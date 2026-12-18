@@ -9,6 +9,7 @@
 
 using namespace std;
 
+// работа с заданиями со стороны сервера API
 class JobStore{
 private:
     DbSession& db;

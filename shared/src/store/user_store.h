@@ -6,6 +6,7 @@
 
 using namespace std;
 
+// работа с таблицей users
 class UserStore{
 private:
     DbSession& db;

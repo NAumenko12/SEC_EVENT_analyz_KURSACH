@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// пишет процент разбора в базу, его показывает сайт
 class JobProgress : public ProgressObserver{
 private:
     DbSession& db;

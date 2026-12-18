@@ -15,6 +15,7 @@ void RegisterCommand::Execute(ApiContext& context) const{
     try{
         user = UserStore(context.Db()).Create(username, email, crypto.HashPassword(password));
     } catch (const DbError& error){
+        // повтор имени или почты ловит UNIQUE в базе, отвечаем 409
         if (!error.IsDuplicate()){
             throw;
         }

@@ -5,6 +5,7 @@
 
 using namespace std;
 
+// все запросы SQL из файлов .sql, ключ это путь без расширения, например jobs/create
 class QueryStore{
 private:
     map<string, string> queries;

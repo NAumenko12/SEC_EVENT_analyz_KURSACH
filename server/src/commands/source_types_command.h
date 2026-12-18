@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// GET /api/source-types, какие типы файлов можно загрузить
 class SourceTypesCommand : public ApiCommand{
 private:
     JsonMapper mapper;

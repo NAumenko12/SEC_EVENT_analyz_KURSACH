@@ -7,6 +7,7 @@
 using namespace std;
 using json = nlohmann::json;
 
+// разбор eve.json Suricata, берём только записи alert
 class SuricataParser : public TextLogParser{
 private:
     TimeText timeText;

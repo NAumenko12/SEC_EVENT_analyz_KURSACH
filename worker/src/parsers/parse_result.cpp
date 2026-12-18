@@ -20,7 +20,9 @@ void ParseResult::CountRecord(int32_t position){
     if (position < 0 || position > fileSize){
         position = fileSize;
     }
+    // разбор занимает 0–90 %, остальное правила и сохранение
     int percent = int(position * 90 / fileSize);
+    // сообщаем только при смене процента, чтобы не писать в базу на каждой строке
     if (percent > lastPercent){
         lastPercent = percent;
         Notify(percent);

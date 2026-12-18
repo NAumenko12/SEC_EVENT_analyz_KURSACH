@@ -36,6 +36,7 @@ void JobProcessor::Analyze(DbSession& db, const QueuedJob& job) const{
     }
     ParseResult result(size);
     JobProgress progress(db, job.Id());
+    // подписываем запись прогресса в базу на разбор (паттерн Observer)
     result.Attach(&progress);
     parser.Parse(path, result);
     JobQueue(db).SetProgress(job.Id(), 90, result.Records());
@@ -44,6 +45,7 @@ void JobProcessor::Analyze(DbSession& db, const QueuedJob& job) const{
 }
 
 void JobProcessor::Save(DbSession& db, const QueuedJob& job, const ParseResult& result, const vector<NewFinding>& findings) const{
+    // события, находки и статус completed сохраняются одной транзакцией
     db.Begin();
     EventStore(db).AddAll(job.Id(), result.Events());
     FindingStore findingStore(db);
@@ -56,6 +58,7 @@ void JobProcessor::Save(DbSession& db, const QueuedJob& job, const ParseResult& 
     db.Commit();
 }
 
+// откат транзакции, поэтому частичных событий в базе не остаётся
 void JobProcessor::Fail(DbSession& db, const QueuedJob& job, const string& message) const{
     db.Rollback();
     JobQueue(db).Fail(job.Id(), message);

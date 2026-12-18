@@ -4,10 +4,12 @@
 DbLease::DbLease(DbPool& pool, DbConnection* conn) : pool(&pool), conn(conn) {}
 
 DbLease::DbLease(DbLease&& other) : pool(other.pool), conn(other.conn){
+    // при перемещении старый объект больше не вернёт подключение
     other.conn = nullptr;
 }
 
 DbLease::~DbLease(){
+    // в деструкторе подключение само возвращается в пул
     if (conn != nullptr){
         pool->Return(conn);
     }

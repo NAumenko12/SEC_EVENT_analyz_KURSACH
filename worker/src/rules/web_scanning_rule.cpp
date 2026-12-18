@@ -8,6 +8,7 @@ string WebScanningRule::Key(const Event& event) const{
     return event.SourceIp();
 }
 
+// считаем разные пути, повтор одного пути не увеличивает счёт
 string WebScanningRule::Value(const Event& event) const{
     return event.Detail("path");
 }

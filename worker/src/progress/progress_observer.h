@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// подписчик на прогресс разбора (паттерн Observer)
 class ProgressObserver{
 public:
     virtual ~ProgressObserver(){}

@@ -11,6 +11,7 @@ int64_t SshLogParser::ReadTime(const smatch& match) const{
     int month = timeText.MonthNumber(match[1].str());
     int year = timeText.CurrentYear();
     int64_t seconds = timeText.Seconds(year, month, stoi(match[2].str()), stoi(match[3].str()), stoi(match[4].str()), stoi(match[5].str()));
+    // в auth.log нет года, дата из будущего значит прошлый год
     if (seconds > timeText.Now() + 24 * 3600){
         seconds = timeText.Seconds(year - 1, month, stoi(match[2].str()), stoi(match[3].str()), stoi(match[4].str()), stoi(match[5].str()));
     }
@@ -72,6 +73,7 @@ void SshLogParser::ParseLine(const string& line, uint32_t lineNumber, ParseResul
     string text = match[8].str();
     Event event(lineNumber, "", timeText.Iso(moment));
     bool isEvent = false;
+    // остальные программы журнала нас не интересуют
     if (process == "sshd"){
         isEvent = ReadLogin(text, event);
     } else if (process == "sudo"){

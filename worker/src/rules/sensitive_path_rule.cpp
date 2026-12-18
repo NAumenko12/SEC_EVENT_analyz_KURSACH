@@ -8,6 +8,7 @@ bool SensitivePathRule::Accepts(const Event& event) const{
     }
     string path = event.Detail("path");
     for (size_t i = 0; i < paths.size(); ++i){
+        // путь начинается с одного из служебных
         if (path.rfind(paths[i], 0) == 0){
             return true;
         }

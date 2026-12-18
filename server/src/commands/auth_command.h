@@ -7,6 +7,7 @@
 
 using namespace std;
 
+// общий родитель регистрации и входа
 class AuthCommand : public ApiCommand{
 protected:
     const Crypto& crypto;

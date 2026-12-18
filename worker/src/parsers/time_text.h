@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// перевод дат журналов в секунды UTC и обратно в текст ISO 8601
 class TimeText{
 public:
     int64_t Seconds(int year, int month, int day, int hour, int minute, int second) const;

@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// настройки worker из переменных окружения
 class WorkerConfig{
 private:
     string uploadDirectory;

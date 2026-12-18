@@ -15,11 +15,13 @@ int WorkerApplication::Run(){
     WorkerConfig config;
     Log log;
     StopFlag stop;
+    // блокируем SIGTERM до создания потоков, тогда его получит только sigwait
     stop.Block();
     QueryStore queries(config.QueryDirectory());
     DbPool pool(DbConfig(), queries, config.Threads());
     {
         DbLease db = pool.Take();
+        // задания, прерванные прошлой остановкой, переводим в ошибку
         int failed = JobQueue(db).FailAbandoned();
         if (failed > 0){
             log.Write("Прерванных заданий переведено в ошибку: " + to_string(failed));
@@ -31,6 +33,7 @@ int WorkerApplication::Run(){
 
     vector<future<void>> threads;
     for (int i = 0; i < config.Threads(); ++i){
+        // каждый поток в цикле берёт задания из очереди
         threads.push_back(async(launch::async, &JobRunner::Run, &runner));
     }
     stop.WaitForSignal();

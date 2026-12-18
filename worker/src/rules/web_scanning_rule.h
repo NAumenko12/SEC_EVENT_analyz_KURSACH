@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// WEB_SCANNING, много разных путей сайта с одного IP
 class WebScanningRule : public WindowRule{
 protected:
     bool Accepts(const Event& event) const override;

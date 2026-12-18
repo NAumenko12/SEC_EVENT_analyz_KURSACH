@@ -200,6 +200,8 @@ input::file-selector-button { margin-right: 0.75rem; }
 
 .auth-form input:focus-visible { outline: 0; border-bottom: 2px solid var(--blue); }
 .auth-form small { color: var(--muted); font-weight: 400; }
+.auth-form .field-error { color: var(--red); }
+.auth-form input[aria-invalid="true"] { border-bottom: 2px solid var(--red); }
 
 .log-type {
   display: flex;

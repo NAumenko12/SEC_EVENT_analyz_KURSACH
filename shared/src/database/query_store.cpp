@@ -8,6 +8,7 @@ QueryStore::QueryStore(const string& directory){
     if (!filesystem::is_directory(root)){
         throw runtime_error("Нет каталога с запросами: " + directory);
     }
+    // читаем все файлы один раз при запуске программы
     for (const filesystem::directory_entry& entry : filesystem::recursive_directory_iterator(root)){
         if (entry.is_regular_file() && entry.path().extension() == ".sql"){
             filesystem::path name = filesystem::relative(entry.path(), root).replace_extension();

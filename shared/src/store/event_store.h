@@ -7,6 +7,7 @@
 
 using namespace std;
 
+// работа с таблицей events (паттерн Repository)
 class EventStore{
 private:
     DbSession& db;

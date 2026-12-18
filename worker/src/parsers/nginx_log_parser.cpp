@@ -7,6 +7,7 @@ NginxLogParser::NginxLogParser()
 int64_t NginxLogParser::ReadTime(const smatch& match) const{
     int64_t seconds = timeText.Seconds(stoi(match[4].str()), timeText.MonthNumber(match[3].str()), stoi(match[2].str()), stoi(match[5].str()), stoi(match[6].str()), stoi(match[7].str()));
     int32_t offset = stoi(match[9].str()) * 3600 + stoi(match[10].str()) * 60;
+    // переводим время с часовым поясом в UTC
     if (match[8].str() == "+"){
         seconds -= offset;
     } else {
@@ -16,6 +17,7 @@ int64_t NginxLogParser::ReadTime(const smatch& match) const{
 }
 
 string NginxLogParser::CleanPath(const string& target) const{
+    // путь без параметров и в нижнем регистре, чтобы правила сравнивали одинаково
     string path = target.substr(0, target.find_first_of("?#"));
     for (char& curChar : path){
         if (curChar >= 'A' && curChar <= 'Z'){

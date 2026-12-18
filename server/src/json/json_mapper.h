@@ -10,6 +10,7 @@
 using namespace std;
 using json = nlohmann::json;
 
+// перевод объектов в JSON, формат ответов API собран в одном месте
 class JsonMapper{
 private:
     json TextOrNull(const string& text) const;

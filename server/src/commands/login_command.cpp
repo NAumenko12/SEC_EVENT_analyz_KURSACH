@@ -11,11 +11,13 @@ void LoginCommand::Execute(ApiContext& context) const{
     string password = TextField(body, "password");
     User user;
     bool isFound = password.size() <= 128 && UserStore(context.Db()).FindForLogin(login, user);
+    // если пользователя нет, проверяем фиктивный хеш, чтобы время ответа было одинаковым
     string hash = isFound ? user.PasswordHash() : crypto.DummyHash();
     bool isMatch = crypto.CheckPassword(hash, password);
     if (!isFound || !isMatch){
         throw ApiError(401, "Неверное имя пользователя или пароль");
     }
+    // заодно удаляем просроченные сессии
     SessionStore(context.Db()).DeleteExpired();
     SendSession(context, user, 200);
 }

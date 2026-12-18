@@ -1,3 +1,4 @@
+-- id находок задания в порядке отчёта, сначала самые опасные
 SELECT f.id_finding
 FROM findings f
 JOIN analysis_jobs j ON j.id_job = f.fk_id_job

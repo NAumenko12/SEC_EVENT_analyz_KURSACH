@@ -1,3 +1,4 @@
+-- история заданий страницами, $2 = 0 значит первая страница
 SELECT j.user_job_number, j.original_filename AS filename, t.code AS source_type,
        s.code AS status, iso_time(j.created_at) AS created_at
 FROM analysis_jobs j

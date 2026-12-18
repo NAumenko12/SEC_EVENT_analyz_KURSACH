@@ -5,10 +5,11 @@
 
 using namespace std;
 
+// одно событие из файла, строка журнала или сетевой пакет
 class Event{
 private:
     uint32_t lineNumber;
-    int64_t moment;
+    int64_t moment;  // время в микросекундах, по нему считается окно в правилах
     string type;
     string occurredAt;
     string severity;
@@ -21,7 +22,7 @@ private:
     bool truncated;
     string username;
     string message;
-    map<string, string> details;
+    map<string, string> details;  // доп. поля для правил, например path, status, syn
 
 public:
     Event(uint32_t lineNumber, const string& type, const string& occurredAt);

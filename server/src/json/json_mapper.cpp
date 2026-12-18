@@ -8,6 +8,7 @@ json JsonMapper::TextOrNull(const string& text) const{
 }
 
 json JsonMapper::FromUser(const User& user) const{
+    // хеш пароля наружу не отдаётся
     return {{"username", user.Username()}, {"email", user.Email()}, {"role", user.Role()}};
 }
 

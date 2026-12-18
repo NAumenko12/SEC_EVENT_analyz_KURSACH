@@ -56,6 +56,7 @@ string SuricataParser::Protocol(const string& text) const{
 }
 
 string SuricataParser::Severity(int level) const{
+    // уровень Suricata 1 самый опасный, переводим в наши уровни важности
     if (level == 1){
         return "critical";
     }
@@ -66,6 +67,7 @@ string SuricataParser::Severity(int level) const{
 }
 
 void SuricataParser::ParseLine(const string& text, uint32_t lineNumber, ParseResult& result) const{
+    // false значит битая строка не бросает исключение, а просто пропускается
     json row = json::parse(text, nullptr, false);
     if (!row.is_object() || Text(row, "event_type") != "alert"){
         return;

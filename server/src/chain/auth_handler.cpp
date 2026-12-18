@@ -10,6 +10,7 @@ void AuthHandler::Handle(ApiContext& context) const{
     if (header.rfind(prefix, 0) != 0){
         throw ApiError(401, "Требуется авторизация");
     }
+    // в базе лежит SHA-256 токена, поэтому ищем по хешу
     string tokenHash = crypto.TokenHash(header.substr(prefix.size()));
     User user;
     if (tokenHash.empty() || !SessionStore(context.Db()).FindUser(tokenHash, user)){

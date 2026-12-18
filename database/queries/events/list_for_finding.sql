@@ -1,3 +1,4 @@
+-- события одной находки страницами, курсор это номер строки файла
 SELECT iso_time(e.occurred_at) AS occurred_at, t.code AS type, s.code AS severity,
        e.source_ip, e.destination_ip, e.message, e.source_line_number AS line_number
 FROM events e

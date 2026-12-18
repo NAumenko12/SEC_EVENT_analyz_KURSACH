@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// GET /api/auth/me, кто вошёл по сохранённому токену
 class MeCommand : public ApiCommand{
 private:
     JsonMapper mapper;

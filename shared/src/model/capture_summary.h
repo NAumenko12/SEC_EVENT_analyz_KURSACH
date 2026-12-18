@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// сводка по файлу pcap, пакеты, TCP, UDP, обрезанные и время
 class CaptureSummary{
 private:
     uint32_t packets;

@@ -10,6 +10,7 @@ void ErrorHandler::Handle(ApiContext& context) const{
     } catch (const ApiError& error){
         context.Send(error.Status(), {{"message", error.what()}});
     } catch (const DbError& error){
+        // текст ошибки PostgreSQL пользователю не показываем
         log.Write("Ошибка базы данных: " + string(error.what()));
         context.Send(503, {{"message", "База данных недоступна, попробуйте позже"}});
     } catch (const exception& error){

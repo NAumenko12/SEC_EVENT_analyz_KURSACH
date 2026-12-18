@@ -13,6 +13,7 @@ void StopFlag::Block(){
 
 void StopFlag::WaitForSignal(){
     int received = 0;
+    // главный поток спит здесь, пока systemd не пришлёт сигнал
     sigwait(&signals, &received);
     stopped = true;
 }

@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// пускает дальше только запрос с действующим токеном
 class AuthHandler : public ApiHandler{
 private:
     const Crypto& crypto;

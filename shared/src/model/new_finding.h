@@ -5,13 +5,14 @@
 
 using namespace std;
 
+// новая находка от правила, ещё не сохранённая в базу
 class NewFinding{
 private:
     uint32_t ruleId;
     string description;
     string sourceIp;
     string destinationIp;
-    vector<uint32_t> lines;
+    vector<uint32_t> lines;  // номера строк связанных событий для finding_events
 
 public:
     NewFinding(uint32_t ruleId, const string& description);

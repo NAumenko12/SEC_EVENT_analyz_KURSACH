@@ -4,6 +4,7 @@
 
 using namespace std;
 
+// задание, которое worker взял из очереди
 class QueuedJob{
 private:
     uint32_t id;

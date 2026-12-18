@@ -27,6 +27,7 @@ DbError DbResult::Error() const{
 }
 
 int DbResult::Column(const string& name) const{
+    // столбец ищется по имени, поэтому порядок столбцов в SELECT не важен
     int column = PQfnumber(result, name.c_str());
     if (column < 0){
         throw runtime_error("В ответе базы нет столбца " + name);

@@ -3,6 +3,7 @@
 
 using namespace std;
 
+// общий разбор текстового файла по строкам (паттерн Template Method)
 class TextLogParser : public LogParser{
 private:
     size_t maxLineLength;

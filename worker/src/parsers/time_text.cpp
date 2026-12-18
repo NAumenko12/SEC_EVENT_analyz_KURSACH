@@ -9,6 +9,7 @@ int64_t TimeText::Seconds(int year, int month, int day, int hour, int minute, in
     moment.tm_hour = hour;
     moment.tm_min = minute;
     moment.tm_sec = second;
+    // timegm считает время как UTC, без часового пояса сервера
     return int64_t(timegm(&moment));
 }
 
