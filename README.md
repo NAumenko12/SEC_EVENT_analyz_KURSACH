@@ -1,5 +1,5 @@
 # Security Event Analyzer
-
+https://136-234-16-186.sslip.io
 Security Event Analyzer — ядро mini-SIEM для анализа загруженных файлов.
 Веб-клиент написан на React и TypeScript, серверная часть и worker — на C++20.
 Серверная часть использует cpp-httplib, результаты и очередь заданий хранятся в PostgreSQL.
